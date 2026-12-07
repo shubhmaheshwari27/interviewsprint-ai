@@ -34,6 +34,14 @@ export default async function ApplicationDetailPage({ params }: ApplicationPageP
 
   if (!application) notFound()
 
+  // Has this user connected an AI app (Claude, ChatGPT, Codex…) through the connector?
+  const [oauthApps, tokens, aiActivity] = await Promise.all([
+    prisma.oAuthToken.count({ where: { userId: session.user.id, revokedAt: null, refreshExpiresAt: { gt: new Date() } } }),
+    prisma.apiToken.count({ where: { userId: session.user.id, revokedAt: null } }),
+    prisma.mcpActivity.count({ where: { userId: session.user.id } }),
+  ])
+  const connectorConnected = oauthApps > 0 || tokens > 0 || aiActivity > 0
+
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
       <div className="flex items-center justify-between">
@@ -124,6 +132,9 @@ export default async function ApplicationDetailPage({ params }: ApplicationPageP
           <AIAnalysisSection 
             applicationId={application.id} 
             initialAnalysis={application.aiAnalysis} 
+            company={application.companyName}
+            role={application.roleTitle}
+            connectorConnected={connectorConnected}
           />
         </div>
 

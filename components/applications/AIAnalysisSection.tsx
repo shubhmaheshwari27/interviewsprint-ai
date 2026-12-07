@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
 import { Sparkles, Brain, ListChecks, Target, Calendar } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -9,16 +9,27 @@ import { Badge } from "@/components/ui/badge"
 import { analyzeJobDescription } from "@/actions/ai"
 import { toast } from "sonner"
 import type { AIAnalysis } from "@prisma/client"
+import { PrepWithConnectedAI } from "./PrepWithConnectedAI"
 
 interface AIAnalysisSectionProps {
   applicationId: string
   initialAnalysis: AIAnalysis | null
+  company: string
+  role: string
+  /** The user has connected an AI app (Claude, ChatGPT, Codex…) through the connector. */
+  connectorConnected: boolean
 }
 
-export function AIAnalysisSection({ applicationId, initialAnalysis }: AIAnalysisSectionProps) {
+export function AIAnalysisSection({ applicationId, initialAnalysis, company, role, connectorConnected }: AIAnalysisSectionProps) {
   const [analysis, setAnalysis] = useState<AIAnalysis | null>(initialAnalysis)
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+
+  // A guide saved by the connected AI arrives through a page refresh (new props).
+  useEffect(() => {
+    if (initialAnalysis && initialAnalysis.updatedAt !== analysis?.updatedAt) setAnalysis(initialAnalysis)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialAnalysis])
 
   async function handleAnalyze() {
     setError(null)
@@ -52,6 +63,7 @@ export function AIAnalysisSection({ applicationId, initialAnalysis }: AIAnalysis
           <Button onClick={handleAnalyze} variant="outline" className="group">
             <Brain className="mr-2 h-4 w-4 transition-transform group-hover:scale-110" /> Generate AI Analysis
           </Button>
+          <PrepWithConnectedAI applicationId={applicationId} company={company} role={role} connected={connectorConnected} />
           {error && (
             <div className="mt-6 p-4 rounded-lg bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/20 text-center">
               <p className="text-sm text-red-600 dark:text-red-400 mb-3">{error}</p>
@@ -98,6 +110,10 @@ export function AIAnalysisSection({ applicationId, initialAnalysis }: AIAnalysis
             >
               Offline analysis
             </Badge>
+          ) : analysis.source === "CONNECTOR" ? (
+            <Badge variant="outline" title="Written by your connected AI app through the InterviewSprint connector">
+              {analysis.model ?? "Your AI (connector)"}
+            </Badge>
           ) : (
             <Badge variant="outline" title="Which AI produced this analysis">
               {({ GOOGLE: "Gemini", OPENAI: "OpenAI", ANTHROPIC: "Claude", AI: "Built-in AI" } as Record<string, string>)[analysis.source] ?? "AI"}
@@ -106,9 +122,12 @@ export function AIAnalysisSection({ applicationId, initialAnalysis }: AIAnalysis
             </Badge>
           )}
         </div>
-        <Button variant="outline" size="sm" onClick={handleAnalyze} disabled={isPending}>
-          <Brain className="mr-2 h-4 w-4" /> Refresh Analysis
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {connectorConnected ? <PrepWithConnectedAI applicationId={applicationId} company={company} role={role} connected compact /> : null}
+          <Button variant="outline" size="sm" onClick={handleAnalyze} loading={isPending} loadingText="Analyzing…">
+            <Brain className="mr-2 h-4 w-4" /> Refresh Analysis
+          </Button>
+        </div>
       </div>
 
       <Tabs defaultValue="questions" className="w-full">

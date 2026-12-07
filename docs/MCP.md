@@ -34,8 +34,14 @@ itself is free.
 | `add_interview_round` / `update_interview_round` | write | Schedule and record rounds (ISO 8601 with time zone) |
 | `log_market_signals` | write | Record screened jobs for the Market Gap page |
 | `generate_interview_prep` | ai:run | AI prep with the user's own provider key (offline fallback) |
+| `save_interview_prep` | write | The connected AI writes the prep guide itself and saves it: **no API key needed** |
 
-Prompts: `daily_sync`, `prep_next_interview`, `weekly_review`, `follow_ups`. Resource: `interviewsprint://guide`.
+Prompts: `daily_sync`, `prep_next_interview`, `prepare_application`, `weekly_review`, `follow_ups`. Resource: `interviewsprint://guide`.
+
+## Interview prep without an API key
+On an application's page, **Copy request** gives a ready-made message for your connected AI. Paste it into Claude (or ChatGPT/Codex)
+with the connector on: the AI reads the job, writes the guide with your existing subscription and saves it with
+`save_interview_prep`. The page picks it up when you come back. Adding your own API key in Settings still works too.
 
 ## Security
 - Every call is scoped to the signed-in user; ids from tool input can never reach another user's data.
