@@ -24,6 +24,7 @@
     "@auth/prisma-adapter": "^2.11.2",
     "@google/genai": "^3.6.1",
     "@hookform/resolvers": "^5.2.2",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@prisma/client": "^6.15.0",
     "@radix-ui/react-avatar": "^1.1.11",
     "@radix-ui/react-dialog": "^1.1.15",

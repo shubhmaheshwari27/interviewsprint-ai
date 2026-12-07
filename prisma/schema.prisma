@@ -15,7 +15,7 @@ model User {
   email         String    @unique
   emailVerified DateTime?
   image         String?
-  password      String?   // null for OAuth-only users
+  password      String? // null for OAuth-only users
   skills        String[]  @default([]) // the user's own skills, used for skill-gap analysis
   isDemo        Boolean   @default(false) // read-only public demo account
   createdAt     DateTime  @default(now())
@@ -27,6 +27,9 @@ model User {
   marketSignals MarketSignal[]
   aiKeys        AIProviderKey[]
   apiTokens     ApiToken[]
+  mcpActivity   McpActivity[]
+  oauthCodes    OAuthCode[]
+  oauthTokens   OAuthToken[]
 
   @@map("users")
 }
@@ -74,7 +77,7 @@ model VerificationToken {
 // ─── Application Domain Models ─────────────────────────────────────────────
 
 enum ApplicationStatus {
-  SAVED     // wishlist: saved (e.g. from the browser extension), not applied yet
+  SAVED // wishlist: saved (e.g. from the browser extension), not applied yet
   APPLIED
   SCREENING
   INTERVIEWING
@@ -84,8 +87,8 @@ enum ApplicationStatus {
 }
 
 enum ApplicationChannel {
-  PORTAL   // applied through a job portal (Naukri, LinkedIn, Wellfound, ...)
-  EMAIL    // emailed a recruiter directly
+  PORTAL // applied through a job portal (Naukri, LinkedIn, Wellfound, ...)
+  EMAIL // emailed a recruiter directly
   REFERRAL
   OTHER
 }
@@ -107,27 +110,27 @@ enum InterviewRoundOutcome {
 }
 
 model Application {
-  id              String            @id @default(cuid())
+  id              String             @id @default(cuid())
   userId          String
-  companyName     String            @db.VarChar(100)
-  roleTitle       String            @db.VarChar(100)
-  jobDescription  String?           @db.Text
-  status          ApplicationStatus @default(APPLIED)
-  applicationDate DateTime          @default(now())
-  techStack       String?           @db.VarChar(500)
-  notes           String?           @db.Text
-  salaryRange     String?           @db.VarChar(50)
-  interviewStage  String?           @db.VarChar(200)
-  portal          String?           @db.VarChar(50)
-  jobUrl          String?           @db.VarChar(500)
-  location        String?           @db.VarChar(150)
+  companyName     String             @db.VarChar(100)
+  roleTitle       String             @db.VarChar(100)
+  jobDescription  String?            @db.Text
+  status          ApplicationStatus  @default(APPLIED)
+  applicationDate DateTime           @default(now())
+  techStack       String?            @db.VarChar(500)
+  notes           String?            @db.Text
+  salaryRange     String?            @db.VarChar(50)
+  interviewStage  String?            @db.VarChar(200)
+  portal          String?            @db.VarChar(50)
+  jobUrl          String?            @db.VarChar(500)
+  location        String?            @db.VarChar(150)
   channel         ApplicationChannel @default(PORTAL)
-  source          String            @default("MANUAL") @db.VarChar(20) // MANUAL | IMPORT
-  externalKey     String?           @db.VarChar(200) // stable id from an import, makes re-imports idempotent
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  source          String             @default("MANUAL") @db.VarChar(20) // MANUAL | IMPORT | EXTENSION | MCP
+  externalKey     String?            @db.VarChar(200) // stable id from an import, makes re-imports idempotent
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
 
-  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   interviewRounds InterviewRound[]
   aiAnalysis      AIAnalysis?
 
@@ -140,36 +143,36 @@ model Application {
 }
 
 model InterviewRound {
-  id            String                 @id @default(cuid())
+  id            String                @id @default(cuid())
   applicationId String
-  name          String                 @db.VarChar(100)
+  name          String                @db.VarChar(100)
   scheduledAt   DateTime?
   type          InterviewRoundType
-  outcome       InterviewRoundOutcome  @default(PENDING)
-  notes         String?                @db.Text
-  createdAt     DateTime               @default(now())
-  updatedAt     DateTime               @updatedAt
+  outcome       InterviewRoundOutcome @default(PENDING)
+  notes         String?               @db.Text
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
 
-  application   Application            @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
   @@index([applicationId])
   @@map("interview_rounds")
 }
 
 model AIAnalysis {
-  id                  String   @id @default(cuid())
-  applicationId       String   @unique
-  interviewQuestions  Json     // Array of { category: string, question: string }
-  skillGaps           Json     // Array of { skill: string, importance: string, reason: string }
-  resumeTips          Json     // Array of strings
-  preparationRoadmap  Json     // Array of { week: number, focus: string, resources: string[] }
-  source              String   @default("AI") @db.VarChar(20) // GOOGLE | OPENAI | ANTHROPIC | AI (server key) | RULES (offline fallback)
-  model               String?  @db.VarChar(80)
-  tokensUsed          Int?
-  generatedAt         DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  applicationId      String   @unique
+  interviewQuestions Json // Array of { category: string, question: string }
+  skillGaps          Json // Array of { skill: string, importance: string, reason: string }
+  resumeTips         Json // Array of strings
+  preparationRoadmap Json // Array of { week: number, focus: string, resources: string[] }
+  source             String   @default("AI") @db.VarChar(20) // GOOGLE | OPENAI | ANTHROPIC | AI (server key) | RULES (offline fallback)
+  model              String?  @db.VarChar(80)
+  tokensUsed         Int?
+  generatedAt        DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  application         Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
   @@map("ai_analyses")
 }
@@ -193,7 +196,7 @@ model MarketSignal {
   externalKey String?  @db.VarChar(200)
   createdAt   DateTime @default(now())
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, externalKey])
   @@index([userId, date])
@@ -223,7 +226,7 @@ model AIProviderKey {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, provider])
   @@map("ai_provider_keys")
@@ -235,14 +238,90 @@ model ApiToken {
   id         String    @id @default(cuid())
   userId     String
   name       String    @db.VarChar(60)
+  scopes     String[]  @default(["applications:read", "applications:write", "ai:run"])
   tokenHash  String    @unique @db.VarChar(64) // sha256 of the token; the token itself is shown once
-  prefix     String    @db.VarChar(16)        // first characters, to recognise it in the list
+  prefix     String    @db.VarChar(16) // first characters, to recognise it in the list
   lastUsedAt DateTime?
   revokedAt  DateTime?
   createdAt  DateTime  @default(now())
 
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("api_tokens")
+}
+
+// ─── AI connector (MCP) ────────────────────────────────────────────────────
+// AI apps (Claude, ChatGPT, Codex, Cursor…) read and update a user's job hunt
+// through /api/mcp. They authenticate with a personal access token (ApiToken)
+// or with OAuth 2.1 (below). Every change they make is logged here.
+
+model McpActivity {
+  id        String   @id @default(cuid())
+  userId    String
+  client    String   @db.VarChar(100) // token name or OAuth client name
+  tool      String   @db.VarChar(60)
+  summary   String   @db.VarChar(300)
+  changed   Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("mcp_activity")
+}
+
+/// OAuth clients registered with dynamic client registration (RFC 7591).
+model OAuthClient {
+  id           String   @id @default(cuid())
+  clientId     String   @unique @db.VarChar(64)
+  name         String   @db.VarChar(100)
+  redirectUris String[]
+  createdAt    DateTime @default(now())
+
+  codes  OAuthCode[]
+  tokens OAuthToken[]
+
+  @@map("oauth_clients")
+}
+
+/// Short-lived authorization codes (PKCE S256). Only the hash is stored.
+model OAuthCode {
+  id            String    @id @default(cuid())
+  codeHash      String    @unique @db.VarChar(64)
+  clientId      String
+  userId        String
+  redirectUri   String    @db.VarChar(500)
+  codeChallenge String    @db.VarChar(128)
+  scopes        String[]
+  resource      String?   @db.VarChar(500)
+  expiresAt     DateTime
+  usedAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  client OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("oauth_codes")
+}
+
+/// Access + refresh token pair for one grant. Only hashes are stored.
+model OAuthToken {
+  id               String    @id @default(cuid())
+  accessHash       String    @unique @db.VarChar(64)
+  refreshHash      String    @unique @db.VarChar(64)
+  clientId         String
+  userId           String
+  scopes           String[]
+  accessExpiresAt  DateTime
+  refreshExpiresAt DateTime
+  lastUsedAt       DateTime?
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  client OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("oauth_tokens")
 }
