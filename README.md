@@ -44,6 +44,14 @@ Spring Boot service in this project to close the second-biggest gap.
 - **Chrome extension** – one click on any job posting (LinkedIn, Naukri, Instahyre, Wellfound, Indeed, Cutshort,
   company sites with schema.org data) saves it to your account, shows your skill match and missing skills, and can
   generate AI prep straight away. See [extension/README.md](extension/README.md).
+- **Connect your AI (MCP connector)** – manage the job hunt by chatting with **Claude, ChatGPT, Codex or Cursor**:
+  "I applied to these 5 jobs", "mark Erasmith as interviewing on Friday 3:30 PM", "what should I follow up on?".
+  InterviewSprint is a remote [Model Context Protocol](https://modelcontextprotocol.io) server at `/api/mcp` with 15 tools
+  (list/find/get, add or update, bulk sync with dry run, status changes, interview rounds, notes, analytics, market gap,
+  AI prep), 4 ready-made prompts and a usage guide. Sign-in is OAuth 2.1 (dynamic client registration + PKCE, rotating
+  refresh tokens) for Claude.ai and ChatGPT, or a personal access token for Claude Code, Codex and Cursor. Scoped
+  permissions, no delete tool, status never moves backwards by accident, and every change is logged in Settings.
+  See [docs/MCP.md](docs/MCP.md).
 - **CSV import** – bring in applications and screened jobs from any tracker; re-imports are idempotent.
 - **Read-only demo account** – every write action is blocked for it on the server.
 

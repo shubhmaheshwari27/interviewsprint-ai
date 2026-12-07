@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation"
+import { headers } from "next/headers"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ModeToggle } from "@/components/mode-toggle"
-import { Bell, Bot, Chrome, Palette, Sparkles, Upload, Wrench } from "lucide-react"
+import { Bell, Bot, Cable, Chrome, Palette, Sparkles, Upload, Wrench } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { prisma } from "@/lib/prisma"
@@ -11,12 +12,16 @@ import { ImportData } from "@/components/settings/ImportData"
 import { SkillsForm } from "@/components/settings/SkillsForm"
 import { AIProviders } from "@/components/settings/AIProviders"
 import { ExtensionTokens } from "@/components/settings/ExtensionTokens"
+import { ConnectAI } from "@/components/settings/ConnectAI"
 
 export default async function SettingsPage() {
   const user = await getSessionUser()
   if (!user) redirect("/login")
 
-  const [keys, tokens] = await Promise.all([
+  const h = await headers()
+  const origin = process.env.PUBLIC_APP_URL?.replace(/\/$/, "") ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`
+
+  const [keys, tokens, grants, activity] = await Promise.all([
     prisma.aIProviderKey.findMany({
       where: { userId: user.id },
       orderBy: { priority: "asc" },
@@ -27,7 +32,31 @@ export default async function SettingsPage() {
       orderBy: { createdAt: "desc" },
       select: { id: true, name: true, prefix: true, createdAt: true, lastUsedAt: true },
     }),
+    prisma.oAuthToken.findMany({
+      where: { userId: user.id, revokedAt: null, refreshExpiresAt: { gt: new Date() } },
+      orderBy: { createdAt: "asc" },
+      select: { scopes: true, createdAt: true, lastUsedAt: true, client: { select: { id: true, name: true } } },
+    }),
+    prisma.mcpActivity.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      select: { id: true, client: true, tool: true, summary: true, createdAt: true },
+    }),
   ])
+  // One row per connected app (an app may hold several active grants).
+  const appMap = new Map<string, { clientId: string; name: string; scopes: string[]; connectedAt: string; lastUsedAt: string | null }>()
+  for (const g of grants) {
+    const prev = appMap.get(g.client.id)
+    const last = g.lastUsedAt?.toISOString() ?? null
+    appMap.set(g.client.id, {
+      clientId: g.client.id,
+      name: g.client.name,
+      scopes: [...new Set([...(prev?.scopes ?? []), ...g.scopes])],
+      connectedAt: prev?.connectedAt ?? g.createdAt.toISOString(),
+      lastUsedAt: [prev?.lastUsedAt, last].filter(Boolean).sort().pop() ?? null,
+    })
+  }
   const providers = PROVIDER_IDS.map((id) => ({ id, ...PROVIDERS[id] }))
 
   return (
@@ -84,6 +113,25 @@ export default async function SettingsPage() {
               providers={providers}
               disabled={user.isDemo}
               keys={keys.map((k) => ({ ...k, lastTestedAt: k.lastTestedAt?.toISOString() ?? null }))}
+            />
+          </CardContent>
+        </Card>
+
+        <Card className="border-slate-200 dark:border-slate-800" id="connect-ai">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Cable className="h-5 w-5 text-primary" /> Connect your AI (Claude, ChatGPT, Codex, Cursor)
+            </CardTitle>
+            <CardDescription>
+              {user.isDemo ? DEMO_READ_ONLY_MESSAGE : "Manage your job hunt by chatting with your AI assistant."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ConnectAI
+              mcpUrl={`${origin}/api/mcp`}
+              disabled={user.isDemo}
+              apps={[...appMap.values()]}
+              activity={activity.map((a) => ({ ...a, createdAt: a.createdAt.toISOString() }))}
             />
           </CardContent>
         </Card>

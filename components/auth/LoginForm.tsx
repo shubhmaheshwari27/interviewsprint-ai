@@ -25,7 +25,13 @@ const LoginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 })
 
-export function LoginForm() {
+/** Only same-site paths are allowed as a post-login destination (no open redirects). */
+function safeCallback(url?: string): string {
+  return url && url.startsWith("/") && !url.startsWith("//") && !url.startsWith("/\\") ? url : "/dashboard"
+}
+
+export function LoginForm({ callbackUrl }: { callbackUrl?: string } = {}) {
+  const destination = safeCallback(callbackUrl)
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
 
@@ -46,7 +52,7 @@ export function LoginForm() {
         toast.error("Invalid credentials")
       } else {
         toast.success("Welcome back!")
-        router.push("/dashboard")
+        router.push(destination)
         router.refresh()
       }
     })
@@ -105,7 +111,7 @@ export function LoginForm() {
       <Button 
         variant="outline" 
         className="w-full" 
-        onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+        onClick={() => signIn("google", { callbackUrl: destination })}
       >
         Continue with Google
       </Button>
