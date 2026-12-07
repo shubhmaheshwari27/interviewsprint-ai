@@ -38,7 +38,8 @@ export function computeMarket({ userSkills, signals }: MarketInput): MarketSumma
   let owned = 0
 
   for (const s of signals) {
-    const skills = [...new Set(s.skills)]
+    // Ignore junk values that slipped into older data (e.g. "--decision").
+    const skills = [...new Set(s.skills.filter((k) => k.trim() && !k.trim().startsWith("-") && /[A-Za-z]/.test(k)))]
     const missing = skills.filter((k) => !owns(k))
     for (const k of skills) {
       demand.set(k, (demand.get(k) ?? 0) + 1)

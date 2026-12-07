@@ -120,7 +120,7 @@ export function ConnectAI({
       <div className="space-y-2">
         <p className="text-sm font-medium">Connected AI apps</p>
         {apps.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No apps connected with sign-in yet. Token-based connections are listed under the token list under Browser extension below (tokens work for both).</p>
+          <p className="text-sm text-muted-foreground">No apps connected with sign-in yet. Apps connected with a token (Claude Code, Codex, Cursor) appear in the token list under Browser extension below.</p>
         ) : (
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
             {apps.map((a) => (
