@@ -28,9 +28,9 @@ export function DemoLoginButton({ size = "default", className }: { size?: "defau
   }
 
   return (
-    <Button variant="secondary" size={size} className={className} onClick={onClick} disabled={isPending}>
+    <Button variant="secondary" size={size} className={className} onClick={onClick} loading={isPending} loadingText="Opening demo…">
       <PlayCircle className="mr-2 h-4 w-4" />
-      {isPending ? "Opening demo…" : "Try the live demo"}
+      Try the live demo
     </Button>
   )
 }

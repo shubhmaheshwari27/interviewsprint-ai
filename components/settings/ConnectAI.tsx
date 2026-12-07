@@ -33,13 +33,15 @@ export function ConnectAI({
 }: { mcpUrl: string; apps: ConnectedApp[]; activity: ActivityRow[]; disabled?: boolean }) {
   const [isPending, startTransition] = useTransition()
   const [token, setToken] = useState<string | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
   const shown = token ?? "YOUR_TOKEN"
 
   function createToken(name: string) {
     const data = new FormData()
     data.set("name", name)
+    setBusy("create")
     startTransition(async () => {
-      const r = await createApiToken(data)
+      const r = await createApiToken(data).finally(() => setBusy(null))
       if (r.success) {
         setToken(r.data.token)
         toast.success("Token created and added to the commands below. Copy it now: it won't be shown again.")
@@ -49,7 +51,7 @@ export function ConnectAI({
 
   const tokenButton = (name: string) => (
     <div className="flex flex-wrap items-center gap-3">
-      <Button size="sm" onClick={() => createToken(name)} disabled={disabled || isPending}>
+      <Button size="sm" onClick={() => createToken(name)} disabled={disabled || isPending} loading={busy === "create"} loadingText="Creating token…">
         <Plus className="mr-2 h-4 w-4" /> {token ? "Create another token" : "Create a token"}
       </Button>
       {token ? <span className="text-xs text-amber-700 dark:text-amber-300">Shown once. It&apos;s already filled in below.</span> : <span className="text-xs text-muted-foreground">Then copy the command below.</span>}
@@ -136,12 +138,15 @@ export function ConnectAI({
                   size="sm"
                   variant="ghost"
                   disabled={disabled || isPending}
-                  onClick={() =>
+                  loading={busy === a.clientId}
+                  loadingText="Disconnecting…"
+                  onClick={() => {
+                    setBusy(a.clientId)
                     startTransition(async () => {
-                      const r = await disconnectAiApp(a.clientId)
+                      const r = await disconnectAiApp(a.clientId).finally(() => setBusy(null))
                       r.success ? toast.success(`${a.name} disconnected.`) : toast.error(r.error)
                     })
-                  }
+                  }}
                 >
                   <Unplug className="mr-1 h-4 w-4 text-red-500" /> Disconnect
                 </Button>

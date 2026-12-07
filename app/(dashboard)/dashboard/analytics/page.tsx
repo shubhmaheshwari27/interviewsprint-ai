@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation"
 import Link from "next/link"
+import { LinkPending } from "@/components/ui/link-pending"
 import { prisma } from "@/lib/prisma"
 import { getSessionUser } from "@/lib/session-user"
 import { getAnalytics } from "@/lib/analytics-client"
@@ -28,7 +29,7 @@ export default async function AnalyticsPage() {
           <CardTitle className="text-2xl">No applications yet</CardTitle>
           <CardDescription>Add applications or import a CSV in Settings to see your job-hunt analytics.</CardDescription>
           <Button asChild>
-            <Link href="/dashboard/settings">Import data</Link>
+            <Link href="/dashboard/settings">Import data <LinkPending /></Link>
           </Button>
         </CardContent>
       </Card>

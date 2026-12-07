@@ -11,7 +11,8 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { statusConfig } from "@/lib/utils"
-import { useTransition } from "react"
+import { useEffect, useRef, useTransition } from "react"
+import { Loader2 } from "lucide-react"
 
 export function ApplicationFilters() {
   const router = useRouter()
@@ -22,6 +23,10 @@ export function ApplicationFilters() {
   const currentSearch = searchParams.get("q") ?? ""
   const currentStatus = searchParams.get("status") ?? "ALL"
   const currentSort = searchParams.get("sort") ?? "newest"
+
+  // Wait until typing pauses before searching, instead of reloading on every key.
+  const debounce = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(debounce.current), [])
 
   function updateFilters(updates: Record<string, string>) {
     const params = new URLSearchParams(searchParams)
@@ -47,12 +52,16 @@ export function ApplicationFilters() {
           placeholder="Search by company or role..." 
           className="pl-10"
           defaultValue={currentSearch}
+          aria-busy={isPending || undefined}
           onChange={(e) => {
             const val = e.target.value
-            // Simple debounce logic could go here, for now just update on change
-            updateFilters({ q: val })
+            window.clearTimeout(debounce.current)
+            debounce.current = window.setTimeout(() => updateFilters({ q: val }), 300)
           }}
         />
+        {isPending ? (
+          <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label="Updating results" />
+        ) : null}
       </div>
 
       <div className="flex gap-4">

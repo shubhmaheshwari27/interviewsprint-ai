@@ -1,8 +1,10 @@
+import { LoadingAnnouncement } from "@/components/loading/skeletons"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function DashboardLoading() {
   return (
     <div className="space-y-8">
+      <LoadingAnnouncement label="Loading dashboard" />
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-2">
           <Skeleton className="h-8 w-48" />

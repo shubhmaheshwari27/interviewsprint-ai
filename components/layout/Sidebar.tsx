@@ -2,6 +2,8 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useState } from "react"
+import { LinkPending } from "@/components/ui/link-pending"
 import { 
   LayoutDashboard, 
   Briefcase, 
@@ -57,6 +59,7 @@ const routes = [
 
 export function Sidebar() {
   const pathname = usePathname()
+  const [signingOut, setSigningOut] = useState(false)
 
   return (
     <div className="space-y-4 py-4 flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 shadow-xl dark:shadow-none">
@@ -86,6 +89,7 @@ export function Sidebar() {
                 <route.icon className={cn("h-5 w-5 mr-3 transition-colors", pathname === route.href ? "text-primary-foreground" : "text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300")} />
                 {route.label}
               </div>
+              <LinkPending className="ml-2" />
             </Link>
           ))}
         </div>
@@ -103,6 +107,7 @@ export function Sidebar() {
                 <PlusCircle className="h-5 w-5 mr-3 text-primary" />
                 Add New Job
               </div>
+              <LinkPending className="ml-2 text-primary" />
             </Link>
           </div>
         </div>
@@ -112,7 +117,12 @@ export function Sidebar() {
         <Button 
           variant="ghost" 
           className="w-full justify-start text-slate-500 dark:text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-          onClick={() => signOut({ callbackUrl: "/" })}
+          loading={signingOut}
+          loadingText="Logging out…"
+          onClick={() => {
+            setSigningOut(true)
+            signOut({ callbackUrl: "/" })
+          }}
         >
           <LogOut className="h-5 w-5 mr-3" />
           Logout

@@ -4,8 +4,8 @@ import { getSessionUser } from "@/lib/session-user"
 import { prisma } from "@/lib/prisma"
 import { validateAuthorizeRequest } from "@/lib/mcp/authorize"
 import { buildRedirect, SCOPES } from "@/lib/mcp/oauth"
-import { Button } from "@/components/ui/button"
 import { decideAuthorization } from "./actions"
+import { ConsentButtons } from "./ConsentButtons"
 
 export const dynamic = "force-dynamic"
 export const metadata = { title: "Connect an AI app · InterviewSprint AI" }
@@ -69,12 +69,7 @@ export default async function AuthorizePage({ searchParams }: Props) {
 
             <form action={decideAuthorization} className="flex gap-3">
               <input type="hidden" name="query" value={query} />
-              <Button type="submit" name="decision" value="deny" variant="outline" className="flex-1">
-                Cancel
-              </Button>
-              <Button type="submit" name="decision" value="approve" className="flex-1" disabled={!user || user.isDemo}>
-                Allow
-              </Button>
+              <ConsentButtons disabled={!user || user.isDemo} />
             </form>
             <p className="text-center text-xs text-muted-foreground">
               You&apos;ll be sent back to {new URL(v.req.redirectUri).host || v.req.redirectUri}.

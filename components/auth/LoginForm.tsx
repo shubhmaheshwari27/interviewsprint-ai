@@ -33,6 +33,7 @@ function safeCallback(url?: string): string {
 export function LoginForm({ callbackUrl }: { callbackUrl?: string } = {}) {
   const destination = safeCallback(callbackUrl)
   const [isPending, startTransition] = useTransition()
+  const [googleLoading, setGoogleLoading] = useState(false)
   const router = useRouter()
 
   const form = useForm<z.infer<typeof LoginSchema>>({
@@ -93,8 +94,8 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string } = {}) {
               </FormItem>
             )}
           />
-          <Button type="submit" className="w-full" disabled={isPending}>
-            {isPending ? "Logging in..." : "Login"}
+          <Button type="submit" className="w-full" loading={isPending} loadingText="Logging in…" disabled={googleLoading}>
+            Login
           </Button>
         </form>
       </Form>
@@ -111,7 +112,13 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string } = {}) {
       <Button 
         variant="outline" 
         className="w-full" 
-        onClick={() => signIn("google", { callbackUrl: destination })}
+        loading={googleLoading}
+        loadingText="Opening Google…"
+        disabled={isPending}
+        onClick={() => {
+          setGoogleLoading(true)
+          signIn("google", { callbackUrl: destination })
+        }}
       >
         Continue with Google
       </Button>

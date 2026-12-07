@@ -8,6 +8,7 @@ import { DeleteApplicationButton } from "@/components/applications/DeleteApplica
 import { InterviewRoundActions } from "@/components/applications/InterviewRoundActions"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { LinkPending } from "@/components/ui/link-pending"
 import { Edit, ChevronLeft, Calendar, DollarSign, Cpu, FileText } from "lucide-react"
 import { formatDate } from "@/lib/utils"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -48,7 +49,7 @@ export default async function ApplicationDetailPage({ params }: ApplicationPageP
           />
           <Button asChild variant="outline" size="sm">
             <Link href={`/dashboard/applications/${id}/edit`}>
-              <Edit className="mr-2 h-4 w-4" /> Edit Details
+              <Edit className="mr-2 h-4 w-4" /> Edit Details <LinkPending />
             </Link>
           </Button>
         </div>

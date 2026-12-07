@@ -115,8 +115,8 @@ export function RegisterForm() {
               </FormItem>
             )}
           />
-          <Button type="submit" className="w-full" disabled={isPending}>
-            {isPending ? "Creating account..." : "Register"}
+          <Button type="submit" className="w-full" loading={isPending} loadingText="Creating account…">
+            Register
           </Button>
         </form>
       </Form>

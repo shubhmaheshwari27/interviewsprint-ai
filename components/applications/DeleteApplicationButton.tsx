@@ -58,8 +58,8 @@ export function DeleteApplicationButton({ applicationId, companyName }: DeleteAp
           <Button variant="outline" onClick={() => setOpen(false)} disabled={isPending}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={handleDelete} disabled={isPending}>
-            {isPending ? "Deleting..." : "Delete Application"}
+          <Button variant="destructive" onClick={handleDelete} loading={isPending} loadingText="Deleting…">
+            Delete Application
           </Button>
         </DialogFooter>
       </DialogContent>

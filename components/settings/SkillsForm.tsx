@@ -29,8 +29,8 @@ export function SkillsForm({ initialSkills }: { initialSkills: string[] }) {
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row gap-3">
         <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder="React, Node.js, TypeScript, Java, SQL" />
-        <Button onClick={onSave} disabled={isPending} className="shrink-0">
-          {isPending ? "Saving…" : "Save skills"}
+        <Button onClick={onSave} loading={isPending} loadingText="Saving…" className="shrink-0">
+          Save skills
         </Button>
       </div>
       {skills.length > 0 && (

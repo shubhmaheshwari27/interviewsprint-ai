@@ -12,14 +12,16 @@ import { createApiToken, revokeApiToken } from "@/actions/api-tokens"
 
 export function ExtensionTokens({ tokens, disabled }: { tokens: TokenRow[]; disabled?: boolean }) {
   const [isPending, startTransition] = useTransition()
+  const [busy, setBusy] = useState<string | null>(null)
   const [name, setName] = useState("Chrome on my laptop")
   const [fresh, setFresh] = useState<string | null>(null)
 
   function onCreate() {
     const data = new FormData()
     data.set("name", name)
+    setBusy("create")
     startTransition(async () => {
-      const r = await createApiToken(data)
+      const r = await createApiToken(data).finally(() => setBusy(null))
       if (r.success) {
         setFresh(r.data.token)
         toast.success("Token created. Copy it now: it won't be shown again.")
@@ -44,7 +46,7 @@ export function ExtensionTokens({ tokens, disabled }: { tokens: TokenRow[]; disa
 
       <div className="flex flex-col sm:flex-row gap-3">
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Token name" disabled={disabled} />
-        <Button onClick={onCreate} disabled={disabled || isPending} className="shrink-0">
+        <Button onClick={onCreate} disabled={disabled || isPending} loading={busy === "create"} loadingText="Creating…" className="shrink-0">
           <Plus className="mr-2 h-4 w-4" /> Create token
         </Button>
       </div>
@@ -81,12 +83,14 @@ export function ExtensionTokens({ tokens, disabled }: { tokens: TokenRow[]; disa
                 size="icon"
                 variant="ghost"
                 disabled={disabled || isPending}
-                onClick={() =>
+                loading={busy === t.id}
+                onClick={() => {
+                  setBusy(t.id)
                   startTransition(async () => {
-                    const r = await revokeApiToken(t.id)
+                    const r = await revokeApiToken(t.id).finally(() => setBusy(null))
                     r.success ? toast.success("Token revoked.") : toast.error(r.error)
                   })
-                }
+                }}
                 title="Revoke"
               >
                 <Trash2 className="h-4 w-4 text-red-500" />

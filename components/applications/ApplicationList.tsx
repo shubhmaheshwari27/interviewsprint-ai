@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { LinkPending } from "@/components/ui/link-pending"
 import { Calendar, MapPin, ExternalLink, MoreVertical } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -28,7 +29,7 @@ export function ApplicationList({ applications }: ApplicationListProps) {
           Adjust your filters or add your first application to get started.
         </p>
         <Button asChild className="mt-6">
-          <Link href="/dashboard/applications/new">Add Application</Link>
+          <Link href="/dashboard/applications/new">Add Application <LinkPending /></Link>
         </Button>
       </div>
     )
@@ -62,12 +63,12 @@ export function ApplicationList({ applications }: ApplicationListProps) {
               <div className="flex items-center gap-3">
                 <Button asChild variant="outline" size="sm" className="hidden sm:flex">
                   <Link href={`/dashboard/applications/${app.id}`}>
-                    Details
+                    Details <LinkPending />
                   </Link>
                 </Button>
                 <Button asChild size="sm">
                   <Link href={`/dashboard/applications/${app.id}`}>
-                    <ExternalLink className="h-4 w-4 mr-2" /> View
+                    <ExternalLink className="h-4 w-4 mr-2" /> View <LinkPending />
                   </Link>
                 </Button>
                 <DropdownMenu>

@@ -34,8 +34,8 @@ function ImportRow({ kind, title, hint }: { kind: "tracker" | "market"; title: s
       <p className="text-sm text-muted-foreground">{hint}</p>
       <div className="flex flex-col sm:flex-row gap-3">
         <Input ref={inputRef} type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        <Button onClick={onImport} disabled={isPending || !file} className="shrink-0">
-          <Upload className="mr-2 h-4 w-4" /> {isPending ? "Importing…" : "Import"}
+        <Button onClick={onImport} disabled={!file} loading={isPending} loadingText="Importing…" className="shrink-0">
+          <Upload className="mr-2 h-4 w-4" /> Import
         </Button>
       </div>
     </div>

@@ -29,6 +29,8 @@ export type StoredKey = {
 
 export function AIProviders({ providers, keys, disabled }: { providers: ProviderInfo[]; keys: StoredKey[]; disabled?: boolean }) {
   const [isPending, startTransition] = useTransition()
+  // Which button started the running action, so only that one shows a spinner.
+  const [busy, setBusy] = useState<string | null>(null)
   const [provider, setProvider] = useState<ProviderInfo["id"]>(providers[0].id)
   const [apiKey, setApiKey] = useState("")
   const [model, setModel] = useState(providers[0].defaultModel)
@@ -43,9 +45,10 @@ export function AIProviders({ providers, keys, disabled }: { providers: Provider
     setApiKey("")
   }
 
-  function run(action: () => Promise<{ success: boolean; error?: string }>, ok: string) {
+  function run(action: () => Promise<{ success: boolean; error?: string }>, ok: string, id = "save") {
+    setBusy(id)
     startTransition(async () => {
-      const result = await action()
+      const result = await action().finally(() => setBusy(null))
       if (result.success) toast.success(ok)
       else toast.error(result.error ?? "Something went wrong.")
     })
@@ -88,16 +91,16 @@ export function AIProviders({ providers, keys, disabled }: { providers: Provider
                     {k.lastStatus ?? "Not tested"}
                   </Badge>
                   <div className="flex gap-1">
-                    <Button size="icon" variant="ghost" disabled={disabled || isPending || i === 0} onClick={() => run(() => moveAIKey(k.id, "up"), "Order updated.")} title="Move up">
+                    <Button size="icon" variant="ghost" disabled={disabled || isPending || i === 0} loading={busy === `up:${k.id}`} onClick={() => run(() => moveAIKey(k.id, "up"), "Order updated.", `up:${k.id}`)} title="Move up">
                       <ArrowUp className="h-4 w-4" />
                     </Button>
-                    <Button size="icon" variant="ghost" disabled={disabled || isPending || i === keys.length - 1} onClick={() => run(() => moveAIKey(k.id, "down"), "Order updated.")} title="Move down">
+                    <Button size="icon" variant="ghost" disabled={disabled || isPending || i === keys.length - 1} loading={busy === `down:${k.id}`} onClick={() => run(() => moveAIKey(k.id, "down"), "Order updated.", `down:${k.id}`)} title="Move down">
                       <ArrowDown className="h-4 w-4" />
                     </Button>
-                    <Button size="icon" variant="ghost" disabled={disabled || isPending} onClick={() => run(() => testAIKey(k.id), "Key works.")} title="Test key">
+                    <Button size="icon" variant="ghost" disabled={disabled || isPending} loading={busy === `test:${k.id}`} onClick={() => run(() => testAIKey(k.id), "Key works.", `test:${k.id}`)} title="Test key">
                       <RefreshCw className="h-4 w-4" />
                     </Button>
-                    <Button size="icon" variant="ghost" disabled={disabled || isPending} onClick={() => run(() => deleteAIKey(k.id), "Key deleted.")} title="Delete key">
+                    <Button size="icon" variant="ghost" disabled={disabled || isPending} loading={busy === `delete:${k.id}`} onClick={() => run(() => deleteAIKey(k.id), "Key deleted.", `delete:${k.id}`)} title="Delete key">
                       <Trash2 className="h-4 w-4 text-red-500" />
                     </Button>
                   </div>
@@ -137,9 +140,9 @@ export function AIProviders({ providers, keys, disabled }: { providers: Provider
             </datalist>
           </div>
         </div>
-        <Button onClick={onSave} disabled={disabled || isPending || (!apiKey && !existing)}>
+        <Button onClick={onSave} disabled={disabled || isPending || (!apiKey && !existing)} loading={busy === "save"} loadingText="Testing your key…">
           <KeyRound className="mr-2 h-4 w-4" />
-          {isPending ? "Checking…" : existing && !apiKey ? "Update model" : "Test & save key"}
+          {existing && !apiKey ? "Update model" : "Test & save key"}
         </Button>
         <p className="text-xs text-muted-foreground">
           Keys are encrypted (AES-256-GCM) before they are stored and are never sent back to your browser. Usage is billed to

@@ -154,8 +154,8 @@ export function AddInterviewRoundModal({ applicationId }: AddInterviewRoundModal
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full" disabled={isPending}>
-              {isPending ? "Adding..." : "Add Round"}
+            <Button type="submit" className="w-full" loading={isPending} loadingText="Adding…">
+              Add Round
             </Button>
           </form>
         </Form>
