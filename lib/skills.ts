@@ -59,11 +59,17 @@ export function detectSkills(text: string | null | undefined): string[] {
  * Normalise free-form skills a user typed ("reactjs", "Node", "Postgres") to the
  * canonical names above so they can be compared with detected job skills.
  */
+/** Rejects junk such as command-line flags ("--decision") or bare punctuation. */
+export function isPlausibleSkill(value: string): boolean {
+  const v = value.trim()
+  return v.length > 0 && v.length <= 40 && !v.startsWith("-") && /[A-Za-z]/.test(v)
+}
+
 export function normaliseSkills(input: string[]): string[] {
   const out = new Set<string>()
   for (const raw of input) {
     const value = raw.trim()
-    if (!value) continue
+    if (!value || !isPlausibleSkill(value)) continue
     const canonical = ALL_SKILLS.find((s) => s.toLowerCase() === value.toLowerCase())
     if (canonical) {
       out.add(canonical)

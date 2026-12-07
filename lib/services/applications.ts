@@ -72,6 +72,8 @@ const stamp = (who: string) => `[${new Date().toISOString().slice(0, 10)} · ${w
 
 function mergeNotes(existing: string | null, add: string | undefined, who: string): string | undefined {
   if (!add?.trim()) return undefined
+  // Idempotent: re-sending the same note (e.g. a repeated sync) doesn't append it again.
+  if (existing?.includes(add.trim())) return undefined
   const line = `${stamp(who)} ${add.trim()}`
   const merged = existing ? `${existing}\n${line}` : line
   return merged.slice(-5000)

@@ -34,3 +34,23 @@ describe("application keys (duplicate protection)", () => {
     expect(ApplicationInputSchema.safeParse({ company: "A", role: "B", status: "HIRED" }).success).toBe(false)
   })
 })
+
+describe("data hygiene", () => {
+  it("drops junk skills like command-line flags", async () => {
+    const { normaliseSkills, isPlausibleSkill } = await import("@/lib/skills")
+    expect(isPlausibleSkill("--decision")).toBe(false)
+    expect(isPlausibleSkill("React")).toBe(true)
+    expect(normaliseSkills(["React", "--decision", "  ", "-", "Node.js"])).toEqual(expect.arrayContaining(["React", "Node.js"]))
+    expect(normaliseSkills(["--decision"])).toEqual([])
+  })
+
+  it("ignores junk skills already stored in market data", async () => {
+    const { computeMarket } = await import("@/lib/market")
+    const m = computeMarket({ userSkills: ["React"], signals: [
+      { decision: "SKIPPED", blocker: "Skills", expBand: "1–2 yrs", skills: ["--decision"] },
+      { decision: "SKIPPED", blocker: "Skills", expBand: "1–2 yrs", skills: ["Python", "React"] },
+    ] })
+    expect(m.skillDemand.map((s) => s.skill)).not.toContain("--decision")
+    expect(m.learnNext.map((s) => s.skill)).not.toContain("--decision")
+  })
+})
