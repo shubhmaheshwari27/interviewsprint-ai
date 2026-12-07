@@ -21,9 +21,10 @@ export default async function AuthorizePage({ searchParams }: Props) {
   const v = await validateAuthorizeRequest(params)
   if (!v.ok && "redirect" in v) redirect(buildRedirect(v.redirect, { error: v.error, error_description: v.description, state: v.state }))
 
-  const user = await getSessionUser()
-  if (!user) redirect(`/login?callbackUrl=${encodeURIComponent(`/oauth/authorize?${query}`)}`)
-  const account = await prisma.user.findUnique({ where: { id: user.id }, select: { email: true, name: true } })
+  // Requests we can't trust are explained right away, without asking the user to sign in first.
+  const user = v.ok ? await getSessionUser() : null
+  if (v.ok && !user) redirect(`/login?callbackUrl=${encodeURIComponent(`/oauth/authorize?${query}`)}`)
+  const account = user ? await prisma.user.findUnique({ where: { id: user.id }, select: { email: true, name: true } }) : null
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6 dark:bg-slate-950">
@@ -60,7 +61,7 @@ export default async function AuthorizePage({ searchParams }: Props) {
               </p>
             </div>
 
-            {user.isDemo ? (
+            {user?.isDemo ? (
               <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
                 The demo account can&apos;t be connected to AI apps. Create your own account first.
               </p>
@@ -71,7 +72,7 @@ export default async function AuthorizePage({ searchParams }: Props) {
               <Button type="submit" name="decision" value="deny" variant="outline" className="flex-1">
                 Cancel
               </Button>
-              <Button type="submit" name="decision" value="approve" className="flex-1" disabled={user.isDemo}>
+              <Button type="submit" name="decision" value="approve" className="flex-1" disabled={!user || user.isDemo}>
                 Allow
               </Button>
             </form>
