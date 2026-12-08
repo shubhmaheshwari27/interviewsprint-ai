@@ -106,7 +106,7 @@ describe("MCP over HTTP", () => {
     expect(body.result.serverInfo.name).toBe("interviewsprint")
 
     const list = await (await mcp(rpc("isp_test_token", "tools/list"))).json()
-    expect(list.result.tools.length).toBe(15)
+    expect(list.result.tools.length).toBe(16)
 
     db.apiToken[0].revokedAt = new Date()
     expect((await mcp(rpc("isp_test_token", "tools/list"))).status).toBe(401)

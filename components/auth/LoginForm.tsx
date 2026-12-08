@@ -30,9 +30,22 @@ function safeCallback(url?: string): string {
   return url && url.startsWith("/") && !url.startsWith("//") && !url.startsWith("/\\") ? url : "/dashboard"
 }
 
-export function LoginForm({ callbackUrl }: { callbackUrl?: string } = {}) {
+/** Friendly text for the error codes Auth.js puts in the URL (?error=…). */
+const SIGN_IN_ERRORS: Record<string, string> = {
+  OAuthAccountNotLinked: "This email already has an account with a password. Sign in with your email and password, then Google sign-in will work too.",
+  AccessDenied: "Google sign-in was cancelled, or this Google account's email isn't verified.",
+  OAuthCallbackError: "Google sign-in didn't complete. Please try again.",
+  OAuthSignInError: "Couldn't start Google sign-in. Please try again.",
+  Configuration: "Sign-in is temporarily unavailable on our side. Please try again in a minute.",
+  CredentialsSignin: "Wrong email or password.",
+  SessionRequired: "Please sign in to continue.",
+}
+
+export function LoginForm({ callbackUrl, error }: { callbackUrl?: string; error?: string } = {}) {
+  const errorMessage = error ? (SIGN_IN_ERRORS[error] ?? "Sign-in didn't complete. Please try again.") : null
   const destination = safeCallback(callbackUrl)
   const [isPending, startTransition] = useTransition()
+  const [googleLoading, setGoogleLoading] = useState(false)
   const router = useRouter()
 
   const form = useForm<z.infer<typeof LoginSchema>>({
@@ -60,6 +73,11 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string } = {}) {
 
   return (
     <div className="space-y-6">
+      {errorMessage ? (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-300">
+          {errorMessage}
+        </div>
+      ) : null}
       <div className="space-y-2 text-center">
         <h1 className="text-3xl font-bold">Login</h1>
         <p className="text-muted-foreground">Enter your credentials to access your dashboard</p>
@@ -93,8 +111,8 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string } = {}) {
               </FormItem>
             )}
           />
-          <Button type="submit" className="w-full" disabled={isPending}>
-            {isPending ? "Logging in..." : "Login"}
+          <Button type="submit" className="w-full" loading={isPending} loadingText="Logging in…" disabled={googleLoading}>
+            Login
           </Button>
         </form>
       </Form>
@@ -111,7 +129,13 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string } = {}) {
       <Button 
         variant="outline" 
         className="w-full" 
-        onClick={() => signIn("google", { callbackUrl: destination })}
+        loading={googleLoading}
+        loadingText="Opening Google…"
+        disabled={isPending}
+        onClick={() => {
+          setGoogleLoading(true)
+          signIn("google", { callbackUrl: destination })
+        }}
       >
         Continue with Google
       </Button>

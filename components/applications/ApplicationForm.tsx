@@ -237,8 +237,8 @@ export function ApplicationForm({ mode, initialData }: ApplicationFormProps) {
           >
             Cancel
           </Button>
-          <Button type="submit" disabled={isPending}>
-            {isPending ? "Saving..." : mode === "create" ? "Create Application" : "Save Changes"}
+          <Button type="submit" loading={isPending} loadingText="Saving…">
+            {mode === "create" ? "Create Application" : "Save Changes"}
           </Button>
         </div>
       </form>

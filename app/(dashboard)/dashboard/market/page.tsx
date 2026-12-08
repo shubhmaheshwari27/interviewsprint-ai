@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation"
 import Link from "next/link"
+import { LinkPending } from "@/components/ui/link-pending"
 import { prisma } from "@/lib/prisma"
 import { getSessionUser } from "@/lib/session-user"
 import { getMarket } from "@/lib/analytics-client"
@@ -28,7 +29,7 @@ export default async function MarketPage() {
             Import a market CSV (every job you screened, with the skills it required) in Settings to see what the market asks for.
           </CardDescription>
           <Button asChild>
-            <Link href="/dashboard/settings">Import data</Link>
+            <Link href="/dashboard/settings">Import data <LinkPending /></Link>
           </Button>
         </CardContent>
       </Card>

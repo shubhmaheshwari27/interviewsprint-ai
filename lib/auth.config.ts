@@ -14,6 +14,9 @@ export const authConfig = {
     GoogleProvider({
       clientId: process.env.AUTH_GOOGLE_ID!,
       clientSecret: process.env.AUTH_GOOGLE_SECRET!,
+      // Someone who registered with email + password can later use "Continue with Google"
+      // for the same address. Safe because Google proves the address (checked in signIn below).
+      allowDangerousEmailAccountLinking: true,
     }),
     CredentialsProvider({
       name: "credentials",
@@ -28,6 +31,11 @@ export const authConfig = {
     }),
   ],
   callbacks: {
+    signIn({ account, profile }) {
+      // Only accept Google accounts whose email Google has verified (required for safe linking).
+      if (account?.provider === "google") return profile?.email_verified === true
+      return true
+    },
     authorized({ auth, request: { nextUrl } }) {
       const isLoggedIn = !!auth?.user
       const isDashboard = nextUrl.pathname.startsWith("/dashboard")

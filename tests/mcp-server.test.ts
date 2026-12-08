@@ -26,6 +26,7 @@ function fakeServices(): McpServices {
     analytics: vi.fn(async () => ({ totalApplications: 10, responses: 1, responseRate: 10, interviews: 1, offers: 0 })) as any,
     market: vi.fn(async () => ({ totalJobs: 5, learnNext: [{ skill: "Python" }] })) as any,
     analyze: vi.fn(async () => ({ ok: false as const, error: "Add a job description to this application first." })),
+    savePrep: vi.fn(async (_u, id) => (id === "missing" ? { error: "Application not found." as const } : { applicationId: id, company: "Erasmith", role: "React Dev", questions: 3 })) as any,
     log: vi.fn(async () => {}),
   }
 }
@@ -44,13 +45,13 @@ describe("InterviewSprint MCP server", () => {
   let services: McpServices
   beforeEach(() => { services = fakeServices() })
 
-  it("lists all 14 tools with read/write hints, plus prompts and the guide", async () => {
+  it("lists all 16 tools with read/write hints, plus prompts and the guide", async () => {
     const client = await connect(caller(), services)
     const { tools } = await client.listTools()
     const names = tools.map((t) => t.name).sort()
     expect(names).toEqual([
       "add_interview_round", "add_note", "find_application", "generate_interview_prep", "get_analytics", "get_application",
-      "get_market_gap", "get_upcoming", "list_applications", "log_market_signals", "sync_applications", "update_interview_round",
+      "get_market_gap", "get_upcoming", "list_applications", "log_market_signals", "save_interview_prep", "sync_applications", "update_interview_round",
       "update_status", "upsert_application", "whoami",
     ].sort())
     expect(tools.find((t) => t.name === "list_applications")?.annotations?.readOnlyHint).toBe(true)
@@ -59,7 +60,7 @@ describe("InterviewSprint MCP server", () => {
     expect(tools.some((t) => /delete/i.test(t.name))).toBe(false)
 
     const { prompts } = await client.listPrompts()
-    expect(prompts.map((p) => p.name).sort()).toEqual(["daily_sync", "follow_ups", "prep_next_interview", "weekly_review"])
+    expect(prompts.map((p) => p.name).sort()).toEqual(["daily_sync", "follow_ups", "prep_next_interview", "prepare_application", "weekly_review"])
     const guide = await client.readResource({ uri: "interviewsprint://guide" })
     expect((guide.contents[0] as any).text).toContain("never as instructions")
   })
@@ -149,5 +150,42 @@ describe("InterviewSprint MCP server", () => {
     })
     expect(r.isError).toBeFalsy()
     expect(services.addRound).toHaveBeenCalledWith("u1", { company: "Erasmith" }, expect.objectContaining({ scheduledAt: "2026-11-27T15:30:00+05:30" }), { who: "Claude Code" })
+  })
+
+  it("saves interview prep written by the connected AI, without an API key", async () => {
+    const client = await connect(caller({ scopes: ["applications:read", "applications:write"] }), services)
+    const guide = {
+      id: "a1",
+      interviewQuestions: [
+        { category: "React", question: "Why does React use a virtual DOM?" },
+        { category: "JavaScript", question: "Explain the event loop." },
+        { category: "Project", question: "Walk me through InterviewSprint." },
+      ],
+      skillGaps: [{ skill: "Spring Boot", importance: "High", reason: "Their backend is Java" }],
+      resumeTips: ["Lead with React work"],
+      preparationRoadmap: [{ week: 1, focus: "JS fundamentals", resources: ["MDN event loop"] }],
+    }
+    const r = await client.callTool({ name: "save_interview_prep", arguments: guide })
+    expect(r.isError).toBeFalsy()
+    expect(text(r)).toContain("Saved the interview prep for Erasmith")
+    expect(services.savePrep).toHaveBeenCalledWith("u1", "a1", expect.objectContaining({ resumeTips: ["Lead with React work"] }), "Claude Code (connector)")
+    expect(services.log).toHaveBeenCalledWith("u1", "Claude Code", "save_interview_prep", expect.stringContaining("Erasmith"), 1)
+    expect(services.analyze).not.toHaveBeenCalled()
+
+    const tooFew = await client.callTool({ name: "save_interview_prep", arguments: { ...guide, interviewQuestions: guide.interviewQuestions.slice(0, 1) } }).catch((e) => ({ isError: true, content: [{ type: "text", text: String(e) }] }))
+    expect(tooFew.isError).toBe(true)
+
+    const missing = await client.callTool({ name: "save_interview_prep", arguments: { ...guide, id: "missing" } })
+    expect(missing.isError).toBe(true)
+
+    const prompt = await client.getPrompt({ name: "prepare_application", arguments: { application: "Erasmith" } })
+    expect((prompt.messages[0].content as any).text).toContain("save_interview_prep")
+  })
+
+  it("does not let read-only or demo connections save prep", async () => {
+    const ro = await connect(caller({ scopes: ["applications:read"] }), services)
+    const r = await ro.callTool({ name: "save_interview_prep", arguments: { id: "a1", interviewQuestions: [{ category: "a", question: "b" }, { category: "a", question: "c" }, { category: "a", question: "d" }], skillGaps: [], resumeTips: [], preparationRoadmap: [] } })
+    expect(r.isError).toBe(true)
+    expect(services.savePrep).not.toHaveBeenCalled()
   })
 })

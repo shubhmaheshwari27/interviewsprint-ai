@@ -5,6 +5,7 @@ import { ApplicationList } from "@/components/applications/ApplicationList"
 import { ApplicationFilters } from "@/components/applications/ApplicationFilters"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { LinkPending } from "@/components/ui/link-pending"
 import { Plus } from "lucide-react"
 import { Prisma } from "@prisma/client"
 
@@ -56,7 +57,7 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
         </div>
         <Button asChild>
           <Link href="/dashboard/applications/new">
-            <Plus className="mr-2 h-4 w-4" /> Add Application
+            <Plus className="mr-2 h-4 w-4" /> Add Application <LinkPending />
           </Link>
         </Button>
       </div>

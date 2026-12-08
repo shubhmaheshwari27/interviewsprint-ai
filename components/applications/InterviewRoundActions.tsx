@@ -119,8 +119,8 @@ export function InterviewRoundActions({ round, applicationId }: InterviewRoundAc
             <Button variant="outline" onClick={() => setIsDeleting(false)} disabled={isPending}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={onDelete} disabled={isPending}>
-              {isPending ? "Deleting..." : "Delete Round"}
+            <Button variant="destructive" onClick={onDelete} loading={isPending} loadingText="Deleting…">
+              Delete Round
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -229,8 +229,8 @@ export function InterviewRoundActions({ round, applicationId }: InterviewRoundAc
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full" disabled={isPending}>
-                {isPending ? "Saving..." : "Save Changes"}
+              <Button type="submit" className="w-full" loading={isPending} loadingText="Saving…">
+                Save Changes
               </Button>
             </form>
           </Form>
