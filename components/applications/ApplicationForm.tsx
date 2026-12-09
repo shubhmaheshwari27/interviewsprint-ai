@@ -38,6 +38,7 @@ export function ApplicationForm({ mode, initialData }: ApplicationFormProps) {
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
+  const hasSummary = Boolean(initialData?.jdDigest || initialData?.jobDescription)
 
   const form = useForm({
     resolver: zodResolver(CreateApplicationSchema),
@@ -48,7 +49,8 @@ export function ApplicationForm({ mode, initialData }: ApplicationFormProps) {
       applicationDate: initialData?.applicationDate 
         ? new Date(initialData.applicationDate).toISOString().split("T")[0] 
         : new Date().toISOString().split("T")[0],
-      jobDescription: initialData?.jobDescription ?? "",
+      // Full text is never kept; the box is only for pasting a new posting.
+      jobDescription: "",
       techStack: initialData?.techStack ?? "",
       notes: initialData?.notes ?? "",
       salaryRange: initialData?.salaryRange ?? "",
@@ -166,13 +168,13 @@ export function ApplicationForm({ mode, initialData }: ApplicationFormProps) {
               <FormLabel>Job Description</FormLabel>
               <FormControl>
                 <Textarea 
-                  placeholder="Paste the job description here for AI analysis..." 
+                  placeholder={hasSummary ? "Paste a new posting to replace the saved summary (leave empty to keep it)" : "Paste the job description here..."}
                   className="min-h-[200px]"
                   {...field} 
                 />
               </FormControl>
               <FormDescription>
-                Paste the full JD to enable AI interview prep later.
+                We keep a short summary (skills, experience, key requirements) and drop the full text, so AI prep uses far fewer tokens.
               </FormDescription>
               <FormMessage />
             </FormItem>

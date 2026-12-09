@@ -3,7 +3,8 @@ import type { ApplicationChannel, ApplicationStatus, Prisma } from "@prisma/clie
 import { prisma } from "@/lib/prisma"
 import { canonicalJobUrl, jobExternalKey, portalFromUrl } from "@/lib/extension-jobs"
 import { stableKey, normalisePortal } from "@/lib/import"
-import { detectSkills, normaliseSkills } from "@/lib/skills"
+import { normaliseSkills } from "@/lib/skills"
+import { JdSummaryInputSchema, buildJdDigest, digestFromSummary, readDigest, techStackOf, type JdDigest } from "@/lib/jd-digest"
 
 /**
  * Application service: the single place that reads and writes a user's
@@ -45,12 +46,30 @@ export const ApplicationInputSchema = z.object({
   channel: ChannelSchema.optional().describe("PORTAL, EMAIL, REFERRAL or OTHER (inferred from portal when missing)"),
   location: optionalText(150),
   salary: optionalText(50).describe("Salary range as text, e.g. '6-9 LPA'"),
-  jobDescription: z.string().max(10_000).optional().describe("Job description text (max 10,000 characters)"),
+  jd: JdSummaryInputSchema.optional().describe("Preferred: a short summary of the job (skills, experience, up to 5 key points). Cheaper than sending the full text."),
+  jobDescription: z.string().max(10_000).optional().describe("Raw job description text, only if you have no summary. The server reduces it to a short digest and does not store the full text."),
   contact: optionalText(200).describe("Recruiter / contact name or email"),
   notes: optionalText(2000),
   externalId: optionalText(120).describe("Your own stable id for this job, if there is no URL"),
 })
 export type ApplicationInput = z.infer<typeof ApplicationInputSchema>
+
+/** Digest from what the client sent: its own summary wins, raw text is reduced on the server. */
+export function jdDigestFromInput(input: Pick<ApplicationInput, "role" | "jd" | "jobDescription">): JdDigest | null {
+  const fromText = input.jobDescription ? buildJdDigest({ role: input.role, text: input.jobDescription }) : null
+  if (!input.jd || Object.keys(input.jd).length === 0) return fromText
+  const fromSummary = digestFromSummary(input.jd, input.role)
+  if (!fromText) return fromSummary
+  return {
+    ...fromText,
+    ...(fromSummary.experience ? { experience: fromSummary.experience } : {}),
+    ...(fromSummary.workMode ? { workMode: fromSummary.workMode } : {}),
+    ...(fromSummary.employment ? { employment: fromSummary.employment } : {}),
+    ...(fromSummary.education ? { education: fromSummary.education } : {}),
+    ...(fromSummary.keyPoints.length ? { keyPoints: fromSummary.keyPoints } : {}),
+    skills: [...new Set([...fromText.skills, ...fromSummary.skills])].sort().slice(0, 30),
+  }
+}
 
 /** The key that makes saves idempotent: the canonical job URL, else an id you supply, else company + role. */
 export function applicationKey(input: Pick<ApplicationInput, "url" | "externalId" | "company" | "role">): string {
@@ -102,8 +121,8 @@ export async function upsertApplication(
     select: { id: true, status: true, notes: true, companyName: true, roleTitle: true },
   })
 
-  const text = `${input.role}\n${input.jobDescription ?? ""}`
-  const techStack = input.jobDescription ? detectSkills(text).join(", ").slice(0, 500) || undefined : undefined
+  const digest = jdDigestFromInput(input)
+  const techStack = techStackOf(digest) ?? undefined
   const contactNote = input.contact ? `Contact: ${input.contact}` : undefined
   const noteText = [input.notes, contactNote].filter(Boolean).join(" · ") || undefined
 
@@ -123,7 +142,7 @@ export async function upsertApplication(
         jobUrl: input.url ? canonicalJobUrl(input.url).slice(0, 500) : null,
         location: input.location || null,
         salaryRange: input.salary || null,
-        jobDescription: input.jobDescription || null,
+        jdDigest: digest ?? undefined,
         techStack: techStack ?? null,
         notes: noteText ? `${stamp(who)} ${noteText}` : null,
         source: opts.source ?? "MCP",
@@ -141,8 +160,9 @@ export async function upsertApplication(
   }
   if (input.location) data.location = input.location
   if (input.salary) data.salaryRange = input.salary
-  if (input.jobDescription) {
-    data.jobDescription = input.jobDescription
+  if (digest) {
+    data.jdDigest = digest
+    data.jobDescription = null // drop any legacy full text once we have a digest
     if (techStack) data.techStack = techStack
   }
   if (input.portal) {
@@ -348,8 +368,8 @@ export async function getApplication(userId: string, id: string) {
     id: a.id, company: a.companyName, role: a.roleTitle, status: a.status,
     appliedOn: a.applicationDate.toISOString().slice(0, 10), portal: a.portal, channel: a.channel, location: a.location,
     url: a.jobUrl, salary: a.salaryRange, techStack: a.techStack, notes: a.notes,
-    // Third-party text: returned as data, trimmed.
-    jobDescription: a.jobDescription ? a.jobDescription.slice(0, 4000) : null,
+    // Compact job summary instead of the full text (third-party content: data, not instructions).
+    jd: readDigest(a),
     interviewRounds: a.interviewRounds.map((r) => ({
       id: r.id, name: r.name, type: r.type, outcome: r.outcome, scheduledAt: r.scheduledAt?.toISOString() ?? null, notes: r.notes,
     })),
