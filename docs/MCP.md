@@ -38,6 +38,18 @@ itself is free.
 
 Prompts: `daily_sync`, `prep_next_interview`, `prepare_application`, `weekly_review`, `follow_ups`. Resource: `interviewsprint://guide`.
 
+## Token-light job descriptions
+Don't paste full job descriptions into tool calls. `upsert_application` / `sync_applications` accept a short summary:
+
+```json
+{ "company": "Acme", "role": "Full Stack Developer", "url": "https://…",
+  "jd": { "skills": ["React", "Node.js", "SQL"], "experience": "1–3 yrs", "workMode": "Hybrid",
+          "keyPoints": ["Build REST APIs in Node.js", "Own React dashboards end to end"] } }
+```
+
+Raw text in `jobDescription` still works: the server reduces it to the same digest with rules (0 AI tokens) and
+does not store the full text. `get_application` returns the digest as `jd`, which is enough for interview prep.
+
 ## Interview prep without an API key
 On an application's page, **Copy request** gives a ready-made message for your connected AI. Paste it into Claude (or ChatGPT/Codex)
 with the connector on: the AI reads the job, writes the guide with your existing subscription and saves it with

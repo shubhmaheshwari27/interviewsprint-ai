@@ -5,6 +5,8 @@ learn which skills the market asks for, and prepare for each interview with AI.
 
 **Live demo:** https://interviewsprint-ai.vercel.app (click **Try the live demo**, no sign-up needed)
 
+**Setup guide (with or without AI, with screenshots):** https://interviewsprint-ai.vercel.app/guide
+
 The demo account holds real, anonymised data from my own job search in November 2026. I ran it with an
 automated daily routine that applied through Indian job portals and emailed recruiters, and logged every job it
 screened. Recruiter names, emails, phone numbers and notes are removed; company and role names are kept.
@@ -37,7 +39,10 @@ Spring Boot service in this project to close the second-biggest gap.
   applications and response rate by portal.
 - **Market gap** – which skills the screened jobs ask for (highlighting the ones you have), why jobs were
   skipped, experience asked for, and the missing skills that would unlock the most jobs.
-- **AI interview prep** – per job description: likely questions, skill gaps, resume tips and a prep roadmap.
+- **AI interview prep** – per job: likely questions, skill gaps, resume tips and a prep roadmap.
+- **Token-light job descriptions** – full postings are never stored or sent. A rule-based digest (skills,
+  experience, work mode, up to 5 key requirement lines; 0 AI tokens) is built on the server and is what the app
+  shows, the connector returns and AI prep reads: a few hundred characters instead of several thousand.
 - **Bring your own AI key** – users pick **Google Gemini** (free tier), **OpenAI** or **Anthropic Claude**, paste
   their own key (tested before saving, encrypted with AES-256-GCM, never sent back to the browser) and set a
   fallback order. Each analysis shows which provider and model produced it and how many tokens it used.
@@ -52,6 +57,12 @@ Spring Boot service in this project to close the second-biggest gap.
   refresh tokens) for Claude.ai and ChatGPT, or a personal access token for Claude Code, Codex and Cursor. Scoped
   permissions, no delete tool, status never moves backwards by accident, and every change is logged in Settings.
   See [docs/MCP.md](docs/MCP.md).
+- **Daily job-hunt skill for Claude** – the routine behind the demo data, packaged as a Claude skill
+  ([skill/interviewsprint-job-hunt](skill/interviewsprint-job-hunt)). **Settings → Download my skill** gives a zip with a
+  profile pre-filled from your account; the first run asks the rest. It applies, networks, emails recruiters and
+  checks replies within safe daily limits, logs everything through the connector, and never signs in, pays or
+  invents experience. See [docs/SKILL.md](docs/SKILL.md).
+- **Guided onboarding** – a self-checking setup checklist on the dashboard and a public [setup guide](https://interviewsprint-ai.vercel.app/guide).
 - **CSV import** – bring in applications and screened jobs from any tracker; re-imports are idempotent.
 - **Read-only demo account** – every write action is blocked for it on the server.
 

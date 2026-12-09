@@ -1,7 +1,30 @@
 import Link from "next/link"
-import { BarChart3, Brain, Radar, ShieldCheck } from "lucide-react"
+import { BarChart3, Bot, Brain, ClipboardList, Radar, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DemoLoginButton } from "@/components/auth/DemoLoginButton"
+
+const PATHS = [
+  {
+    icon: Bot,
+    title: "With Claude (or ChatGPT, Codex, Cursor)",
+    href: "/guide#with-ai",
+    steps: [
+      "Connect your AI in Settings: free, no API key",
+      "Download the job-hunt skill, pre-filled from your profile",
+      "Say “run my job hunt”: it applies, networks and logs everything here",
+    ],
+  },
+  {
+    icon: ClipboardList,
+    title: "Without AI",
+    href: "/guide#without-ai",
+    steps: [
+      "Add jobs by hand, import a CSV, or save them with the browser extension",
+      "Get interview prep from a short job summary (offline, or your own key)",
+      "Watch analytics and the skills the market wants",
+    ],
+  },
+]
 
 const FEATURES = [
   {
@@ -17,7 +40,7 @@ const FEATURES = [
   {
     icon: Brain,
     title: "AI interview prep",
-    text: "Questions, skill gaps and a prep roadmap per job description, with an offline fallback if the AI is down.",
+    text: "Questions, skill gaps and a prep roadmap per job, written by your connected AI, your own key, or an offline fallback.",
   },
   {
     icon: ShieldCheck,
@@ -48,7 +71,30 @@ export default function Home() {
           <Button variant="outline" size="lg" asChild>
             <Link href="/register">Create account</Link>
           </Button>
+          <Button variant="ghost" size="lg" asChild>
+            <Link href="/guide">Setup guide</Link>
+          </Button>
         </div>
+
+        <section className="mt-16 w-full text-left" aria-labelledby="how-it-works">
+          <h2 id="how-it-works" className="text-2xl font-bold text-center text-slate-900 dark:text-white">How it works</h2>
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
+            {PATHS.map((p) => (
+              <div key={p.title} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 p-6 flex flex-col">
+                <p className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white"><p.icon className="h-5 w-5 text-primary" /> {p.title}</p>
+                <ol className="mt-4 space-y-3 text-sm text-slate-600 dark:text-slate-400">
+                  {p.steps.map((s, i) => (
+                    <li key={s} className="flex gap-3">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{i + 1}</span>
+                      {s}
+                    </li>
+                  ))}
+                </ol>
+                <Link href={p.href} className="mt-5 text-sm font-medium text-primary hover:underline">Step-by-step guide with screenshots →</Link>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <div className="mt-16 grid gap-6 sm:grid-cols-2 text-left w-full">
           {FEATURES.map((f) => (

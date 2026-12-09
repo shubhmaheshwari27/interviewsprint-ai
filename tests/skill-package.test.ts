@@ -27,7 +27,7 @@ describe("shareable skill", () => {
   it("has a valid SKILL.md with frontmatter and all referenced files", async () => {
     const files = await readSkillFiles()
     const skill = files.find((f) => f.name === "SKILL.md")!.content
-    expect(skill).toMatch(/^---\nname: interviewsprint-job-hunt\ndescription: .{50,1024}\n---/)
+    expect(skill).toMatch(/^---\r?\nname: interviewsprint-job-hunt\r?\ndescription: .{50,1024}\r?\n---/)
     for (const ref of skill.match(/references\/[a-z-]+\.md/g) ?? []) expect(SKILL_FILES).toContain(ref)
     // No personal data baked in.
     const all = files.map((f) => f.content).join("\n")
