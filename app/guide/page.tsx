@@ -19,7 +19,7 @@ const WITH_AI: Step[] = [
         The dashboard shows a <b>Get set up</b> checklist that ticks itself as you go.
       </>
     ),
-    shot: { src: "/guide/dashboard.png", alt: "Dashboard with the Get set up checklist" },
+    shot: { src: "/guide/dashboard.png", alt: "Dashboard overview" },
   },
   {
     title: "Connect your AI (free, no API key)",
@@ -137,7 +137,7 @@ function Steps({ steps }: { steps: Step[] }) {
           {s.shot && (
             <figure className="md:col-span-3 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm bg-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={s.shot.src} alt={s.shot.alt} width={1280} height={800} loading="lazy" className="w-full h-auto" />
+              <img src={s.shot.src} alt={s.shot.alt} loading="lazy" className="w-full h-auto" />
               <figcaption className="sr-only">{s.shot.alt}</figcaption>
             </figure>
           )}
