@@ -17,12 +17,23 @@ if (!process.env.DATABASE_URL) {
   process.exit(0)
 }
 
-for (let attempt = 0; attempt < 3; attempt++) {
+const MAX_ATTEMPTS = 5
+const wait = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
+for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
   try {
     console.log(run("npx prisma migrate deploy"))
     process.exit(0)
   } catch (error) {
     const out = output(error)
+    // Temporary: database asleep (Neon cold start), unreachable for a moment, or the
+    // migration lock still held by another build. Wait and try again.
+    if (/P1001|P1002|advisory lock/.test(out) && attempt < MAX_ATTEMPTS - 1) {
+      const delay = 5000 * (attempt + 1)
+      console.log(`[migrate] Database busy or waking up - retrying in ${delay / 1000}s.`)
+      wait(delay)
+      continue
+    }
     if (out.includes("P3005") && attempt === 0) {
       console.log("[migrate] Existing database without migration history - baselining the initial migration.")
       console.log(run("npx prisma migrate resolve --applied 20260507110243_init"))
@@ -38,5 +49,5 @@ for (let attempt = 0; attempt < 3; attempt++) {
     process.exit(1)
   }
 }
-console.error("[migrate] Gave up after 3 attempts.")
+console.error(`[migrate] Gave up after ${MAX_ATTEMPTS} attempts.`)
 process.exit(1)
