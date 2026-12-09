@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { Plus } from "lucide-react"
 import { ChartWrapper } from "@/components/dashboard/ChartWrapper"
+import { SetupChecklist, type SetupStep } from "@/components/dashboard/SetupChecklist"
 
 export default async function DashboardPage() {
   const session = await auth()
@@ -51,6 +52,8 @@ export default async function DashboardPage() {
       take: 5
     })
   ])
+
+  const setupSteps = await loadSetupSteps(session.user.id, total)
 
   // Helper to calculate percentage change
   const calculateDelta = (current: number, previous: number) => {
@@ -111,6 +114,8 @@ export default async function DashboardPage() {
         </Button>
       </div>
 
+      {setupSteps && <SetupChecklist steps={setupSteps} />}
+
       <div className="space-y-8">
         <StatsCards stats={statsWithDelta} />
 
@@ -121,4 +126,24 @@ export default async function DashboardPage() {
       </div>
     </div>
   )
+}
+
+/** Onboarding steps, each checked from real data. Null for the demo account. */
+async function loadSetupSteps(userId: string, applications: number): Promise<SetupStep[] | null> {
+  const [user, oauth, activity, fromExtension, prep] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { skills: true, isDemo: true } }),
+    prisma.oAuthToken.count({ where: { userId, revokedAt: null } }),
+    prisma.mcpActivity.count({ where: { userId } }),
+    prisma.application.count({ where: { userId, source: "EXTENSION" } }),
+    prisma.aIAnalysis.count({ where: { application: { userId } } }),
+  ])
+  if (!user || user.isDemo) return null
+  return [
+    { id: "skills", title: "Add your skills", text: "Powers skill gaps and the Market Gap page.", href: "/dashboard/settings", done: user.skills.length > 0 },
+    { id: "apps", title: "Add or import applications", text: "Add one, or import a CSV / Excel tracker.", href: "/dashboard/applications/new", done: applications > 0 },
+    { id: "ai", title: "Connect your AI", text: "Claude, ChatGPT, Codex or Cursor. Free, no API key.", href: "/dashboard/settings#connect-ai", done: oauth + activity > 0 },
+    { id: "skill", title: "Install the job-hunt skill", text: "Lets Claude run your daily job hunt.", href: "/dashboard/settings#claude-skill", done: false, optional: true },
+    { id: "extension", title: "Save a job with the extension", text: "One click from LinkedIn, Naukri and more.", href: "/dashboard/settings#extension", done: fromExtension > 0, optional: true },
+    { id: "prep", title: "Prepare for an interview", text: "Open an application and generate AI analysis.", href: "/dashboard/applications", done: prep > 0 },
+  ]
 }

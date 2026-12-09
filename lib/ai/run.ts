@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { getOpenAI, AI_MODEL, AI_PROMPTS } from "@/lib/openai"
 import { buildRuleBasedAnalysis, parseAIResponse, type Analysis } from "@/lib/ai/analysis"
+import { formatDigest, hasDigestContent, readDigest } from "@/lib/jd-digest"
 import { generateWithProvider, PROVIDERS, type ProviderId } from "@/lib/ai/providers"
 import { decryptSecret } from "@/lib/crypto"
 import type { AIAnalysis } from "@prisma/client"
@@ -46,11 +47,14 @@ export async function runAnalysis(
   applicationId: string
 ): Promise<{ ok: true; data: AnalysisResult } | { ok: false; error: string }> {
   const application = await prisma.application.findFirst({ where: { id: applicationId, userId: user.id } })
-  if (!application || !application.jobDescription) {
+  const digest = application ? readDigest(application) : null
+  if (!application || !hasDigestContent(digest)) {
     return { ok: false, error: "Add a job description to this application first." }
   }
 
-  const { companyName, roleTitle, jobDescription } = application
+  const { companyName, roleTitle } = application
+  // Only the compact digest goes to the model: a few hundred characters instead of the full posting.
+  const jobDescription = formatDigest(digest)
   const prompt = AI_PROMPTS.ANALYZE_JD(companyName, roleTitle, jobDescription)
   const failures: string[] = []
   let produced: Produced | null = null
@@ -102,7 +106,7 @@ export async function runAnalysis(
         ? `AI unavailable (${failures.join("; ")}).`
         : "No AI provider is set up. Add your own key in Settings."
     produced = {
-      analysis: buildRuleBasedAnalysis({ roleTitle, companyName, jobDescription, userSkills: user.skills }),
+      analysis: buildRuleBasedAnalysis({ roleTitle, companyName, jobDescription, userSkills: user.skills, requiredSkills: digest.skills }),
       source: "RULES",
       model: null,
       tokens: null,

@@ -6,6 +6,8 @@ import { AIAnalysisSection } from "@/components/applications/AIAnalysisSection"
 import { AddInterviewRoundModal } from "@/components/applications/AddInterviewRoundModal"
 import { DeleteApplicationButton } from "@/components/applications/DeleteApplicationButton"
 import { InterviewRoundActions } from "@/components/applications/InterviewRoundActions"
+import { JdDigestCard } from "@/components/applications/JdDigestCard"
+import { readDigest } from "@/lib/jd-digest"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { LinkPending } from "@/components/ui/link-pending"
@@ -118,15 +120,9 @@ export default async function ApplicationDetailPage({ params }: ApplicationPageP
           <section>
             <div className="flex items-center gap-2 mb-4">
               <FileText className="h-5 w-5 text-primary" />
-              <h2 className="text-xl font-bold">Job Description</h2>
+              <h2 className="text-xl font-bold">Job Summary</h2>
             </div>
-            <Card>
-              <CardContent className="pt-6">
-                <div className="prose dark:prose-invert max-w-none text-sm text-slate-600 dark:text-slate-400 whitespace-pre-wrap">
-                  {application.jobDescription || "No job description provided."}
-                </div>
-              </CardContent>
-            </Card>
+            <JdDigestCard digest={readDigest(application)} legacyText={application.jdDigest ? null : application.jobDescription} />
           </section>
 
           <AIAnalysisSection 

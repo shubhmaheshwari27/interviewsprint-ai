@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { authenticateToken, corsHeaders, json } from "@/lib/api-auth"
 import { ExtensionJobSchema, jobExternalKey, portalFromUrl } from "@/lib/extension-jobs"
-import { detectSkills } from "@/lib/skills"
+import { buildJdDigest, techStackOf } from "@/lib/jd-digest"
 import { runAnalysis } from "@/lib/ai/run"
 
 export const dynamic = "force-dynamic"
@@ -24,15 +24,17 @@ export async function POST(request: Request) {
   const job = parsed.data
   const externalKey = jobExternalKey(job.url)
 
+  // Token-light: keep a compact digest of the posting, never the full text.
+  const digest = buildJdDigest({ role: job.title, text: job.description })
   const fields = {
     companyName: job.company,
     roleTitle: job.title,
-    jobDescription: job.description || null,
+    ...(digest ? { jdDigest: digest, jobDescription: null } : {}),
     location: job.location || null,
     jobUrl: job.url,
     portal: portalFromUrl(job.url, job.portal),
     salaryRange: job.salary || null,
-    techStack: detectSkills(`${job.title}\n${job.description}`).join(", ").slice(0, 500) || null,
+    ...(digest ? { techStack: techStackOf(digest) } : {}),
   }
 
   const existing = await prisma.application.findUnique({
@@ -61,7 +63,7 @@ export async function POST(request: Request) {
       })
 
   let analysis: { source: string; degradedReason?: string } | null = null
-  if (job.analyze && job.description) {
+  if (job.analyze && digest) {
     const result = await runAnalysis(auth.user, application.id)
     if (result.ok) analysis = { source: result.data.source, degradedReason: result.data.degradedReason }
   }

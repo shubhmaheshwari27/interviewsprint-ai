@@ -28,6 +28,13 @@ export default function PrivacyPage() {
         clicked it on, and it stores only your token and the app address in Chrome's extension storage.
       </p>
 
+      <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Job descriptions</h2>
+      <p>
+        We do not keep full job postings. When you paste a description, save a job with the extension or an AI app sends one, the
+        server reduces it to a short summary (skills, experience asked, work mode and a few key requirement lines) without using
+        any AI, and only that summary is stored.
+      </p>
+
       <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Connected AI apps (Claude, ChatGPT, Codex, Cursor)</h2>
       <p>
         You can let an AI assistant read and update your job hunt through the InterviewSprint connector (the open Model Context
@@ -39,7 +46,7 @@ export default function PrivacyPage() {
 
       <h2 className="text-xl font-semibold text-slate-900 dark:text-white">AI providers</h2>
       <p>
-        When you generate AI interview prep, the job description is sent to the AI provider you chose (Google Gemini, OpenAI or
+        When you generate AI interview prep, the short job summary (not the full posting) is sent to the AI provider you chose (Google Gemini, OpenAI or
         Anthropic Claude) under your own key and that provider's terms. If no provider is available, an offline analysis is
         generated on the server and nothing is sent to an AI provider.
       </p>

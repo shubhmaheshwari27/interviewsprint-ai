@@ -114,7 +114,8 @@ model Application {
   userId          String
   companyName     String             @db.VarChar(100)
   roleTitle       String             @db.VarChar(100)
-  jobDescription  String?            @db.Text
+  jobDescription  String?            @db.Text // legacy: full text is no longer stored for new saves
+  jdDigest        Json?              // compact job summary (skills, experience, key points), see lib/jd-digest.ts
   status          ApplicationStatus  @default(APPLIED)
   applicationDate DateTime           @default(now())
   techStack       String?            @db.VarChar(500)

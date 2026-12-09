@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 import { headers } from "next/headers"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ModeToggle } from "@/components/mode-toggle"
-import { Bell, Bot, Cable, Chrome, Palette, Sparkles, Upload, Wrench } from "lucide-react"
+import { Bell, Bot, Cable, Chrome, Palette, Sparkles, Upload, Workflow, Wrench } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { prisma } from "@/lib/prisma"
@@ -13,6 +13,7 @@ import { SkillsForm } from "@/components/settings/SkillsForm"
 import { AIProviders } from "@/components/settings/AIProviders"
 import { ExtensionTokens } from "@/components/settings/ExtensionTokens"
 import { ConnectAI } from "@/components/settings/ConnectAI"
+import { ClaudeSkill } from "@/components/settings/ClaudeSkill"
 
 export default async function SettingsPage() {
   const user = await getSessionUser()
@@ -133,6 +134,18 @@ export default async function SettingsPage() {
               apps={[...appMap.values()]}
               activity={activity.map((a) => ({ ...a, createdAt: a.createdAt.toISOString() }))}
             />
+          </CardContent>
+        </Card>
+
+        <Card className="border-slate-200 dark:border-slate-800" id="claude-skill">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Workflow className="h-5 w-5 text-primary" /> Daily job-hunt skill for Claude
+            </CardTitle>
+            <CardDescription>Install our job-hunt routine in Claude and let it do the daily searching, applying and logging.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ClaudeSkill demo={user.isDemo} />
           </CardContent>
         </Card>
 

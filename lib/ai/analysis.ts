@@ -93,8 +93,12 @@ export function buildRuleBasedAnalysis(input: {
   companyName: string
   jobDescription: string
   userSkills: string[]
+  /** Skills already extracted (from the job digest); skips re-detecting them from text. */
+  requiredSkills?: string[]
 }): Analysis {
-  const required = detectSkills(`${input.roleTitle}\n${input.jobDescription}`)
+  const required = input.requiredSkills?.length
+    ? [...new Set([...input.requiredSkills, ...detectSkills(input.roleTitle)])].sort()
+    : detectSkills(`${input.roleTitle}\n${input.jobDescription}`)
   const have = new Set(input.userSkills.map((s) => s.toLowerCase()))
   const missing = required.filter((s) => !have.has(s.toLowerCase()))
   const matched = required.filter((s) => have.has(s.toLowerCase()))

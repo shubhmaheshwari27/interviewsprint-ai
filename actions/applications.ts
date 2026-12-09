@@ -8,6 +8,21 @@ import type { ActionResult } from "@/types/actions"
 import type { Application } from "@prisma/client"
 
 import { CreateApplicationSchema, ApplicationStatusEnum } from "@/lib/schemas"
+import { buildJdDigest, techStackOf } from "@/lib/jd-digest"
+
+/**
+ * Token-light job descriptions: pasted text is reduced to a compact digest and
+ * the full text is not stored. Tech stack is filled from the digest when empty.
+ */
+function digestFields(role: string, text: string | undefined, techStack: string | undefined) {
+  const digest = text?.trim() ? buildJdDigest({ role, text }) : null
+  if (!digest) return {}
+  return {
+    jdDigest: digest,
+    jobDescription: null,
+    ...(techStack?.trim() ? {} : { techStack: techStackOf(digest) }),
+  }
+}
 
 // ─── Actions ──────────────────────────────────────────────────────────────────
 
@@ -24,11 +39,13 @@ export async function createApplication(
   }
 
   try {
+    const { jobDescription, ...rest } = parsed.data
     const application = await prisma.application.create({
-      data: { 
-        ...parsed.data, 
+      data: {
+        ...rest,
+        ...digestFields(rest.roleTitle, jobDescription, rest.techStack),
         applicationDate: new Date(parsed.data.applicationDate),
-        userId: session.user.id 
+        userId: session.user.id,
       },
     })
     revalidatePath("/dashboard/applications")
@@ -105,10 +122,20 @@ export async function updateApplication(
           if (dateVal) {
             data[key] = new Date(dateVal as string)
           }
+        } else if (key === "jobDescription") {
+          // Pasted text becomes a digest; an empty box keeps the summary we already have.
+          const text = parsed.data.jobDescription
+          if (text?.trim()) {
+            const role = parsed.data.roleTitle ?? (await prisma.application.findFirst({ where: { id, userId: session.user.id }, select: { roleTitle: true } }))?.roleTitle
+            Object.assign(data, digestFields(role ?? "", text, submittedKeys.has("techStack") ? parsed.data.techStack : undefined))
+          }
         } else {
           data[key] = (parsed.data as Record<string, unknown>)[key]
         }
       }
+    }
+    if (data.jdDigest && !String(data.techStack ?? "").trim()) {
+      data.techStack = techStackOf(data.jdDigest as Parameters<typeof techStackOf>[0])
     }
 
     if (Object.keys(data).length === 0) {
