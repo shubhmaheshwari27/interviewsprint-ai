@@ -13,6 +13,7 @@ import {
   PlusCircle,
   BarChart3,
   Radar,
+  MessageSquarePlus,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -54,6 +55,12 @@ const routes = [
     icon: Sparkles,
     href: "/dashboard/prep",
     color: "text-pink-700",
+  },
+  {
+    label: "Feedback",
+    icon: MessageSquarePlus,
+    href: "/dashboard/feedback",
+    color: "text-teal-600",
   },
 ]
 

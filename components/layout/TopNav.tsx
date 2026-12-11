@@ -13,7 +13,8 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
-import { User, Settings, LogOut } from "lucide-react"
+import { User, Settings, LogOut, MessageSquarePlus } from "lucide-react"
+import { usePathname } from "next/navigation"
 import { NotificationDropdown } from "./NotificationDropdown"
 import { signOut } from "next-auth/react"
 import { toast } from "sonner"
@@ -21,6 +22,7 @@ import { startNavigationProgress } from "@/components/layout/NavigationProgress"
 
 export function TopNav() {
   const { data: session } = useSession()
+  const pathname = usePathname()
 
   return (
     <header className="h-16 border-b border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 backdrop-blur-md sticky top-0 z-30 px-6 flex items-center justify-between">
@@ -31,6 +33,15 @@ export function TopNav() {
       </div>
 
       <div className="flex items-center gap-2">
+        {pathname !== "/dashboard/feedback" && (
+          <Button variant="ghost" size="sm" asChild className="text-slate-600 dark:text-slate-300">
+            <Link href={`/dashboard/feedback?from=${encodeURIComponent(pathname)}`}>
+              <MessageSquarePlus className="h-4 w-4 sm:mr-2" aria-hidden />
+              <span className="hidden sm:inline">Feedback</span>
+              <span className="sr-only sm:hidden">Send feedback</span>
+            </Link>
+          </Button>
+        )}
         <NotificationDropdown />
         
         <ModeToggle />

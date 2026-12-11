@@ -35,12 +35,13 @@ service functions in `lib/services/`, so the rules (de-duplication, status chang
 | MCP connector | 16 tools, 5 prompts, 1 guide resource; OAuth 2.1 authorization server | `lib/mcp/*`, `app/api/mcp`, `app/api/oauth/*`, `app/oauth/authorize`, `app/.well-known/*` |
 | REST API | `GET`/`POST /api/v1/applications` for scripts; same tokens, scopes and services as the connector | `app/api/v1/applications` |
 | Extension | Reads the job page you're on, shows a skill-match score, saves it | `extension/`, `app/api/extension/*` |
+| Feedback board | Ideas, bugs and requests with one upvote per user; owner sets status | `app/(dashboard)/dashboard/feedback`, `actions/feedback.ts`, `lib/feedback.ts` |
 | Skill download | Builds a zip of the Claude skill, with a pre-filled profile for signed-in users | `skill/`, `lib/skill/package.ts`, `app/api/skill` |
 | Java service | Same analytics as `lib/analytics.ts` and `lib/market.ts`, in Spring Boot | `analytics-service/` |
 
 ## Data model
 
-Defined in `prisma/schema.prisma`; 5 migrations in `prisma/migrations/`.
+Defined in `prisma/schema.prisma`; 6 migrations in `prisma/migrations/`.
 
 ```mermaid
 erDiagram
@@ -65,6 +66,7 @@ erDiagram
 | `ApiToken` | Personal tokens for the extension; only a SHA-256 hash is stored |
 | OAuth tables | Clients, codes, tokens for the MCP connector; tokens stored hashed |
 | `McpActivity` | Log of what connected AI apps changed, shown in Settings |
+| `Feedback`, `FeedbackVote` | Board items and upvotes. `voteCount` is stored on the item and changed in the same transaction as the vote; a unique index allows one vote per user. Contact email is shown only to the owner |
 
 ## Request flows
 
@@ -137,7 +139,8 @@ OAuth 2.1 (`lib/mcp/oauth.ts`, `app/api/oauth/*`, `app/oauth/authorize`):
 | Extension tokens | `isp_` prefix, SHA-256 hash stored, 60 requests a minute per token (in memory, per instance) | `lib/api-auth.ts` |
 | Untrusted job text | Prompts say the job text is data, not instructions; the digest drops lines that look like instructions | `lib/openai.ts`, `lib/jd-digest.ts` |
 
-There are no user roles. "Permissions" in this app means OAuth scopes for connected AI apps, plus the demo flag.
+There are no user roles. "Permissions" in this app means OAuth scopes for connected AI apps, the demo flag, and
+one owner check: emails listed in `ADMIN_EMAILS` can change a feedback item's status.
 
 ## Deployment
 
@@ -156,4 +159,4 @@ There are no user roles. "Permissions" in this app means OAuth scopes for connec
 - The Java service exists and is tested in CI, but isn't deployed.
 - Analytics are computed on each page load. That is fine at hundreds of applications per user; it would need
   caching or pre-computed totals at much larger volumes.
-- No file storage, no outbound email, no admin role.
+- No file storage (feedback takes a screenshot link, not an upload), no outbound email, no admin role beyond `ADMIN_EMAILS`.

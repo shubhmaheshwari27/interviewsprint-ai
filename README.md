@@ -39,6 +39,8 @@ Spring Boot service in this project to close the second-biggest gap.
   applications and response rate by portal.
 - **Market gap** – which skills the screened jobs ask for (highlighting the ones you have), why jobs were
   skipped, experience asked for, and the missing skills that would unlock the most jobs.
+- **Feedback board** – users send feature requests, bugs and ideas (with an optional screenshot link and contact
+  email) and upvote others'; the site owner sets the status (planned, in progress, done).
 - **AI interview prep** – per job: likely questions, skill gaps, resume tips and a prep roadmap.
 - **Token-light job descriptions** – full postings are never stored or sent. A rule-based digest (skills,
   experience, work mode, up to 5 key requirement lines; 0 AI tokens) is built on the server and is what the app

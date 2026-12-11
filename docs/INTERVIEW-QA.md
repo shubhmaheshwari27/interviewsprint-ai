@@ -111,7 +111,8 @@ Google says the email is verified.
 
 **Do you have role-based access control?**
 No, and I don't claim it. Every query is scoped to the signed-in user's id. There's a read-only demo account that
-can't change anything or use paid AI. For AI apps, permissions are OAuth scopes: read, write, and run AI.
+can't change anything or use paid AI. For AI apps, permissions are OAuth scopes: read, write, and run AI. The
+only elevated permission is an owner check on the feedback board: emails in `ADMIN_EMAILS` can set an item's status.
 
 **How does the MCP connector authenticate?** (`lib/mcp/oauth.ts`, `app/api/oauth/*`)
 The app is its own OAuth 2.1 authorization server: dynamic client registration, PKCE with S256 only, exact
