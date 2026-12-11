@@ -10,6 +10,7 @@ flowchart LR
   U[Browser] -->|pages, server actions| N["Next.js 16 app on Vercel<br/>(App Router)"]
   X[Chrome extension] -->|"Bearer isp_… token<br/>/api/extension/*"| N
   A["AI apps: Claude, ChatGPT,<br/>Codex, Cursor"] -->|"MCP over HTTP + OAuth 2.1<br/>/api/mcp"| N
+  S[Scripts, n8n, Zapier] -->|"same tokens<br/>/api/v1/applications"| N
   N --> DB[(PostgreSQL on Neon<br/>via Prisma)]
   N -.->|"user's own key, in their order"| P["Gemini / OpenAI / Claude"]
   N -.->|"optional, 2 s timeout"| J["analytics-service<br/>Spring Boot (not deployed)"]
@@ -17,7 +18,8 @@ flowchart LR
   J -.->|unset or fails| T[same analytics in TypeScript]
 ```
 
-There are three ways in: the web app, the Chrome extension and the MCP connector. All three call the same
+There are four ways in: the web app, the Chrome extension, the MCP connector and a small REST API for scripts.
+All of them call the same
 service functions in `lib/services/`, so the rules (de-duplication, status changes, notes) are written once.
 
 ## Components
@@ -31,6 +33,7 @@ service functions in `lib/services/`, so the rules (de-duplication, status chang
 | Job digest | Turns a job posting into a short summary before anything is stored or sent to a model | `lib/jd-digest.ts` |
 | Analytics | Response rate, funnel, per-portal results; market skill demand | `lib/analytics.ts`, `lib/market.ts`, `lib/analytics-client.ts` |
 | MCP connector | 16 tools, 5 prompts, 1 guide resource; OAuth 2.1 authorization server | `lib/mcp/*`, `app/api/mcp`, `app/api/oauth/*`, `app/oauth/authorize`, `app/.well-known/*` |
+| REST API | `GET`/`POST /api/v1/applications` for scripts; same tokens, scopes and services as the connector | `app/api/v1/applications` |
 | Extension | Reads the job page you're on, shows a skill-match score, saves it | `extension/`, `app/api/extension/*` |
 | Skill download | Builds a zip of the Claude skill, with a pre-filled profile for signed-in users | `skill/`, `lib/skill/package.ts`, `app/api/skill` |
 | Java service | Same analytics as `lib/analytics.ts` and `lib/market.ts`, in Spring Boot | `analytics-service/` |

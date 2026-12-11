@@ -126,7 +126,7 @@ model Application {
   jobUrl          String?            @db.VarChar(500)
   location        String?            @db.VarChar(150)
   channel         ApplicationChannel @default(PORTAL)
-  source          String             @default("MANUAL") @db.VarChar(20) // MANUAL | IMPORT | EXTENSION | MCP
+  source          String             @default("MANUAL") @db.VarChar(20) // MANUAL | IMPORT | EXTENSION | MCP | API
   externalKey     String?            @db.VarChar(200) // stable id from an import, makes re-imports idempotent
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt

@@ -199,7 +199,7 @@ export const MAX_SYNC = 100
 export async function syncApplications(
   userId: string,
   items: ApplicationInput[],
-  opts: { who?: string; dryRun?: boolean } = {}
+  opts: { who?: string; dryRun?: boolean; source?: string } = {}
 ) {
   const seen = new Set<string>()
   const results: UpsertResult[] = []
@@ -210,7 +210,7 @@ export async function syncApplications(
       continue
     }
     seen.add(key)
-    results.push(await upsertApplication(userId, item, { who: opts.who, dryRun: opts.dryRun }))
+    results.push(await upsertApplication(userId, item, { who: opts.who, dryRun: opts.dryRun, source: opts.source }))
   }
   const count = (a: UpsertResult["action"]) => results.filter((r) => r.action === a).length
   return {

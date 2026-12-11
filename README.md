@@ -56,7 +56,8 @@ Spring Boot service in this project to close the second-biggest gap.
   AI prep, and saving prep the AI wrote itself so no API key is needed), 5 ready-made prompts and a usage guide. Sign-in is OAuth 2.1 (dynamic client registration + PKCE, rotating
   refresh tokens) for Claude.ai and ChatGPT, or a personal access token for Claude Code, Codex and Cursor. Scoped
   permissions, no delete tool, status never moves backwards by accident, and every change is logged in Settings.
-  See [docs/MCP.md](docs/MCP.md).
+  See [docs/MCP.md](docs/MCP.md). Have your own skill, agent or script? See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)
+  (copy-paste prompt, REST API).
 - **Daily job-hunt skill for Claude** – the routine behind the demo data, packaged as a Claude skill
   ([skill/interviewsprint-job-hunt](skill/interviewsprint-job-hunt)). **Settings → Download my skill** gives a zip with a
   profile pre-filled from your account; the first run asks the rest. It applies, networks, emails recruiters and

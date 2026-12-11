@@ -17,6 +17,8 @@ InterviewSprint is a remote **Model Context Protocol (MCP)** server. MCP is the 
 Create tokens in **Settings → Connect your AI**. Custom connector availability depends on the AI app's plan; the connector
 itself is free.
 
+Already have your own skill or script? See [INTEGRATIONS.md](INTEGRATIONS.md) for a copy-paste prompt and the REST API.
+
 ## Tools
 | Tool | Permission | What it does |
 |---|---|---|

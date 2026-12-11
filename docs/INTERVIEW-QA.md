@@ -28,8 +28,9 @@ than Naukri. It's a small sample, so I treat it as a hint, not a finding.
 ## Architecture
 
 **Walk me through the architecture.** (`docs/ARCHITECTURE.md`)
-One Next.js app on Vercel with three entry points: the web UI (server components and server actions), a Chrome
-extension (token-authenticated API routes), and an MCP endpoint for AI apps. All three call the same service
+One Next.js app on Vercel with four entry points: the web UI (server components and server actions), a Chrome
+extension (token-authenticated API routes), an MCP endpoint for AI apps, and a small REST API for scripts. All
+of them call the same service
 functions in `lib/services/`, so business rules live in one place. Data is in Postgres on Neon via Prisma. AI
 providers and an optional Java analytics service are called with timeouts and fallbacks.
 
