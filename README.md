@@ -81,6 +81,9 @@ Two parts of the system are optional, and neither can take the app down:
 
 ## Architecture
 
+Full write-up: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How it was built, problems hit and trade-offs:
+[docs/ENGINEERING-STORY.md](docs/ENGINEERING-STORY.md).
+
 ```mermaid
 flowchart LR
   B[Browser] --> N["Next.js 16 app<br/>Server Components + Server Actions"]
