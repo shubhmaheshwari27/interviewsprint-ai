@@ -15,36 +15,22 @@ export default async function DashboardPage() {
 
   const now = new Date()
   const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1)
-  const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-  const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0)
 
   // Fetch summary data
   const [
     total, 
-    totalLastMonth,
     statusCounts, 
-    statusCountsLastMonth,
+    appliedThisMonth,
     recent
   ] = await Promise.all([
     prisma.application.count({ where: { userId: session.user.id } }),
-    prisma.application.count({ 
-      where: { 
-        userId: session.user.id,
-        createdAt: { lt: startOfThisMonth }
-      } 
-    }),
     prisma.application.groupBy({
       by: ["status"],
       where: { userId: session.user.id },
       _count: { status: true }
     }),
-    prisma.application.groupBy({
-      by: ["status"],
-      where: { 
-        userId: session.user.id,
-        createdAt: { lt: startOfThisMonth }
-      },
-      _count: { status: true }
+    prisma.application.count({
+      where: { userId: session.user.id, status: { not: "SAVED" }, applicationDate: { gte: startOfThisMonth } },
     }),
     prisma.application.findMany({
       where: { userId: session.user.id },
@@ -55,40 +41,19 @@ export default async function DashboardPage() {
 
   const setupSteps = await loadSetupSteps(session.user.id, total)
 
-  // Helper to calculate percentage change
-  const calculateDelta = (current: number, previous: number) => {
-    if (previous === 0) return current > 0 ? 100 : 0
-    return Math.round(((current - previous) / previous) * 100)
-  }
-
-  // Format counts for StatsCards
+  // Format counts for StatsCards. Notes are plain facts, not trends.
   const countsMap = statusCounts.reduce((acc, curr) => {
     acc[curr.status] = curr._count.status
     return acc
   }, {} as Record<string, number>)
+  const share = (n: number) => (total === 0 ? "No applications yet" : `${Math.round((n / total) * 100)}% of applications`)
+  const count = (status: string) => countsMap[status] || 0
 
-  const lastMonthCountsMap = statusCountsLastMonth.reduce((acc, curr) => {
-    acc[curr.status] = curr._count.status
-    return acc
-  }, {} as Record<string, number>)
-
-  const statsWithDelta = {
-    total: {
-      count: total,
-      delta: calculateDelta(total, totalLastMonth)
-    },
-    interviewing: {
-      count: countsMap["INTERVIEWING"] || 0,
-      delta: calculateDelta(countsMap["INTERVIEWING"] || 0, lastMonthCountsMap["INTERVIEWING"] || 0)
-    },
-    offers: {
-      count: countsMap["OFFER"] || 0,
-      delta: calculateDelta(countsMap["OFFER"] || 0, lastMonthCountsMap["OFFER"] || 0)
-    },
-    rejected: {
-      count: countsMap["REJECTED"] || 0,
-      delta: calculateDelta(countsMap["REJECTED"] || 0, lastMonthCountsMap["REJECTED"] || 0)
-    }
+  const stats = {
+    total: { count: total, note: `${appliedThisMonth} applied this month` },
+    interviewing: { count: count("INTERVIEWING"), note: share(count("INTERVIEWING")) },
+    offers: { count: count("OFFER"), note: share(count("OFFER")) },
+    rejected: { count: count("REJECTED"), note: share(count("REJECTED")) },
   }
 
   // Format data for chart
@@ -117,7 +82,7 @@ export default async function DashboardPage() {
       {setupSteps && <SetupChecklist steps={setupSteps} />}
 
       <div className="space-y-8">
-        <StatsCards stats={statsWithDelta} />
+        <StatsCards stats={stats} />
 
         <div className="grid gap-10 grid-cols-1 lg:grid-cols-4">
           <ChartWrapper data={chartData} />

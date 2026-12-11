@@ -8,15 +8,13 @@ import {
   Briefcase, 
   Clock, 
   CheckCircle, 
-  XCircle, 
-  TrendingUp, 
-  TrendingDown, 
-  Minus 
+  XCircle,
 } from "lucide-react"
 
 interface StatItem {
   count: number
-  delta: number
+  /** A plain fact shown under the number, e.g. "12 applied this month". */
+  note: string
 }
 
 interface StatsCardsProps {
@@ -33,7 +31,7 @@ export function StatsCards({ stats }: StatsCardsProps) {
     {
       title: "Total Applications",
       value: stats.total.count,
-      delta: stats.total.delta,
+      note: stats.total.note,
       icon: Briefcase,
       color: "text-blue-600 dark:text-blue-400",
       bg: "bg-blue-50 dark:bg-blue-900/10",
@@ -42,7 +40,7 @@ export function StatsCards({ stats }: StatsCardsProps) {
     {
       title: "Interviewing",
       value: stats.interviewing.count,
-      delta: stats.interviewing.delta,
+      note: stats.interviewing.note,
       icon: Clock,
       color: "text-amber-600 dark:text-amber-400",
       bg: "bg-amber-50 dark:bg-amber-900/10",
@@ -51,7 +49,7 @@ export function StatsCards({ stats }: StatsCardsProps) {
     {
       title: "Offers Received",
       value: stats.offers.count,
-      delta: stats.offers.delta,
+      note: stats.offers.note,
       icon: CheckCircle,
       color: "text-emerald-600 dark:text-emerald-400",
       bg: "bg-emerald-50 dark:bg-emerald-900/10",
@@ -60,7 +58,7 @@ export function StatsCards({ stats }: StatsCardsProps) {
     {
       title: "Rejected",
       value: stats.rejected.count,
-      delta: stats.rejected.delta,
+      note: stats.rejected.note,
       icon: XCircle,
       color: "text-rose-600 dark:text-rose-400",
       bg: "bg-rose-50 dark:bg-rose-900/10",
@@ -72,10 +70,6 @@ export function StatsCards({ stats }: StatsCardsProps) {
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
       {cards.map((card) => {
         const Icon = card.icon
-        const isPositive = card.delta > 0
-        const isNegative = card.delta < 0
-        const isNeutral = card.delta === 0
-
         return (
           <Card key={card.title} className={`border ${card.border} shadow-sm card-hover bg-card`}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -90,20 +84,7 @@ export function StatsCards({ stats }: StatsCardsProps) {
               <div className="text-3xl font-bold tracking-tight mb-2">
                 {card.value}
               </div>
-              <div className="flex items-center gap-1.5">
-                {isPositive && <TrendingUp className="h-4 w-4 text-emerald-500" />}
-                {isNegative && <TrendingDown className="h-4 w-4 text-rose-500" />}
-                {isNeutral && <Minus className="h-4 w-4 text-slate-400" />}
-                
-                <p className={`text-xs font-semibold ${
-                  isPositive ? "text-emerald-500" : 
-                  isNegative ? "text-rose-500" : 
-                  "text-slate-500"
-                }`}>
-                  {isPositive ? "+" : ""}{card.delta}% 
-                  <span className="text-muted-foreground font-normal ml-1">vs last month</span>
-                </p>
-              </div>
+              <p className="text-xs text-muted-foreground">{card.note}</p>
             </CardContent>
           </Card>
         )

@@ -85,8 +85,8 @@ export default async function AIPrepPage() {
           <Badge className="bg-primary/20 text-primary border-primary/20 hover:bg-primary/20">Pro Tip</Badge>
           <h2 className="text-3xl font-bold">Boost your interview performance</h2>
           <p className="text-slate-400 text-lg">
-            Our AI analyzes thousands of job descriptions to find the exact keywords and concepts recruiters are looking for. 
-            Make sure to check the "Skill Gaps" section to see where you can improve your resume.
+            Each guide is built from that job&apos;s description and the skills in your profile. Check the
+            &quot;Skill Gaps&quot; section to see what to brush up on, and the resume tips for what to highlight.
           </p>
           <Button variant="secondary" size="lg" className="rounded-full px-8" asChild>
              <Link href="/dashboard/applications/new">Start New Application</Link>
