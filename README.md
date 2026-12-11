@@ -39,6 +39,8 @@ Spring Boot service in this project to close the second-biggest gap.
   applications and response rate by portal.
 - **Market gap** – which skills the screened jobs ask for (highlighting the ones you have), why jobs were
   skipped, experience asked for, and the missing skills that would unlock the most jobs.
+- **Feedback board** – users send feature requests, bugs and ideas (with an optional screenshot link and contact
+  email) and upvote others'; the site owner sets the status (planned, in progress, done).
 - **AI interview prep** – per job: likely questions, skill gaps, resume tips and a prep roadmap.
 - **Token-light job descriptions** – full postings are never stored or sent. A rule-based digest (skills,
   experience, work mode, up to 5 key requirement lines; 0 AI tokens) is built on the server and is what the app
@@ -56,7 +58,8 @@ Spring Boot service in this project to close the second-biggest gap.
   AI prep, and saving prep the AI wrote itself so no API key is needed), 5 ready-made prompts and a usage guide. Sign-in is OAuth 2.1 (dynamic client registration + PKCE, rotating
   refresh tokens) for Claude.ai and ChatGPT, or a personal access token for Claude Code, Codex and Cursor. Scoped
   permissions, no delete tool, status never moves backwards by accident, and every change is logged in Settings.
-  See [docs/MCP.md](docs/MCP.md).
+  See [docs/MCP.md](docs/MCP.md). Have your own skill, agent or script? See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)
+  (copy-paste prompt, REST API).
 - **Daily job-hunt skill for Claude** – the routine behind the demo data, packaged as a Claude skill
   ([skill/interviewsprint-job-hunt](skill/interviewsprint-job-hunt)). **Settings → Download my skill** gives a zip with a
   profile pre-filled from your account; the first run asks the rest. It applies, networks, emails recruiters and
@@ -80,6 +83,9 @@ Two parts of the system are optional, and neither can take the app down:
   summary is computed in the app. The page shows which engine answered.
 
 ## Architecture
+
+Full write-up: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How it was built, problems hit and trade-offs:
+[docs/ENGINEERING-STORY.md](docs/ENGINEERING-STORY.md).
 
 ```mermaid
 flowchart LR

@@ -48,4 +48,19 @@ describe("token-light storage", () => {
     expect(rows[0].jdDigest).toMatchObject({ experience: "1–3 yrs", keyPoints: ["Build Spring Boot services"] })
     expect(rows[0].jdDigest.skills).toEqual(expect.arrayContaining(["Java", "Spring Boot"]))
   })
+
+  it("reports unchanged when the same application is sent again", async () => {
+    const input = {
+      company: "Gamma", role: "Full Stack Programmer", url: "https://jobs.gamma.dev/7", portal: "GulfNaukri",
+      location: "Dubai, UAE", salary: "AED 8,500", notes: "Applied by user", jobDescription: LONG_JD,
+    }
+    expect((await upsertApplication("u1", input)).action).toBe("created")
+    // Postgres JSONB returns keys in its own order; that must not count as a change.
+    rows[0].jdDigest = Object.fromEntries(Object.entries(rows[0].jdDigest).reverse())
+    const again = await upsertApplication("u1", input)
+    expect(again.action).toBe("unchanged")
+    expect(rows).toHaveLength(1)
+    expect((await upsertApplication("u1", { ...input, location: "Abu Dhabi, UAE" })).action).toBe("updated")
+    expect(rows[0].location).toBe("Abu Dhabi, UAE")
+  })
 })

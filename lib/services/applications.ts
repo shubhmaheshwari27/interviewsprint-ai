@@ -87,6 +87,13 @@ function channelAndPortal(input: ApplicationInput): { portal: string; channel: A
   return { portal: "Other", channel: input.channel ?? "OTHER" }
 }
 
+/** JSON with sorted keys: Postgres JSONB doesn't keep key order, so compare this way. */
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_k, v) =>
+    v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v
+  )
+}
+
 const stamp = (who: string) => `[${new Date().toISOString().slice(0, 10)} · ${who}]`
 
 function mergeNotes(existing: string | null, add: string | undefined, who: string): string | undefined {
@@ -118,7 +125,10 @@ export async function upsertApplication(
   const { portal, channel } = channelAndPortal(input)
   const existing = await prisma.application.findUnique({
     where: { userId_externalKey: { userId, externalKey } },
-    select: { id: true, status: true, notes: true, companyName: true, roleTitle: true },
+    select: {
+      id: true, status: true, notes: true, companyName: true, roleTitle: true,
+      location: true, salaryRange: true, portal: true, channel: true, jdDigest: true, jobDescription: true, techStack: true,
+    },
   })
 
   const digest = jdDigestFromInput(input)
@@ -158,16 +168,17 @@ export async function upsertApplication(
     if (opts.force || canMoveStatus(existing.status, input.status)) data.status = input.status
     else note = `Kept ${existing.status}: moving back to ${input.status} needs force=true.`
   }
-  if (input.location) data.location = input.location
-  if (input.salary) data.salaryRange = input.salary
+  // Only write what actually differs, so re-sending the same data reports "unchanged".
+  if (input.location && input.location !== existing.location) data.location = input.location
+  if (input.salary && input.salary !== existing.salaryRange) data.salaryRange = input.salary
   if (digest) {
-    data.jdDigest = digest
-    data.jobDescription = null // drop any legacy full text once we have a digest
-    if (techStack) data.techStack = techStack
+    if (stableJson(digest) !== stableJson(existing.jdDigest)) data.jdDigest = digest
+    if (existing.jobDescription != null) data.jobDescription = null // drop any legacy full text once we have a digest
+    if (techStack && techStack !== existing.techStack) data.techStack = techStack
   }
   if (input.portal) {
-    data.portal = portal
-    data.channel = channel
+    if (portal !== existing.portal) data.portal = portal
+    if (channel !== existing.channel) data.channel = channel
   }
   const merged = mergeNotes(existing.notes, noteText, who)
   if (merged) data.notes = merged
@@ -188,7 +199,7 @@ export const MAX_SYNC = 100
 export async function syncApplications(
   userId: string,
   items: ApplicationInput[],
-  opts: { who?: string; dryRun?: boolean } = {}
+  opts: { who?: string; dryRun?: boolean; source?: string } = {}
 ) {
   const seen = new Set<string>()
   const results: UpsertResult[] = []
@@ -199,7 +210,7 @@ export async function syncApplications(
       continue
     }
     seen.add(key)
-    results.push(await upsertApplication(userId, item, { who: opts.who, dryRun: opts.dryRun }))
+    results.push(await upsertApplication(userId, item, { who: opts.who, dryRun: opts.dryRun, source: opts.source }))
   }
   const count = (a: UpsertResult["action"]) => results.filter((r) => r.action === a).length
   return {

@@ -30,6 +30,8 @@ model User {
   mcpActivity   McpActivity[]
   oauthCodes    OAuthCode[]
   oauthTokens   OAuthToken[]
+  feedback      Feedback[]
+  feedbackVotes FeedbackVote[]
 
   @@map("users")
 }
@@ -126,7 +128,7 @@ model Application {
   jobUrl          String?            @db.VarChar(500)
   location        String?            @db.VarChar(150)
   channel         ApplicationChannel @default(PORTAL)
-  source          String             @default("MANUAL") @db.VarChar(20) // MANUAL | IMPORT | EXTENSION | MCP
+  source          String             @default("MANUAL") @db.VarChar(20) // MANUAL | IMPORT | EXTENSION | MCP | API
   externalKey     String?            @db.VarChar(200) // stable id from an import, makes re-imports idempotent
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
@@ -325,4 +327,44 @@ model OAuthToken {
 
   @@index([userId])
   @@map("oauth_tokens")
+}
+
+// ─── Feedback board ────────────────────────────────────────────────────────
+// Ideas, bugs and requests from signed-in users, with one upvote per user.
+// Status is changed only by the site owner (emails in ADMIN_EMAILS).
+
+model Feedback {
+  id           String   @id @default(cuid())
+  userId       String
+  category     String   @db.VarChar(20) // FEEDBACK | FEATURE | BUG | IMPROVEMENT | IDEA
+  title        String   @db.VarChar(120)
+  description  String   @db.Text
+  link         String?  @db.VarChar(500) // optional screenshot or reference link
+  contactEmail String?  @db.VarChar(200) // optional; shown only to the site owner
+  page         String?  @db.VarChar(200) // page the user was on
+  status       String   @default("OPEN") @db.VarChar(20) // OPEN | PLANNED | IN_PROGRESS | DONE | DECLINED
+  voteCount    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  votes FeedbackVote[]
+
+  @@index([voteCount(sort: Desc), createdAt(sort: Desc)])
+  @@index([userId, createdAt])
+  @@map("feedback")
+}
+
+model FeedbackVote {
+  id         String   @id @default(cuid())
+  feedbackId String
+  userId     String
+  createdAt  DateTime @default(now())
+
+  feedback Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([feedbackId, userId])
+  @@index([userId])
+  @@map("feedback_votes")
 }
