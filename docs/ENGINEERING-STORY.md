@@ -7,11 +7,12 @@ What was built, why, what went wrong and how it was fixed. Everything here can b
 
 | Fact | Value | How to check |
 |---|---|---|
-| Commits | 58, from 2026-05-08 to 2026-12-09 | `git log --oneline \| wc -l` |
-| Commits made with Claude Code | 33 of 58 carry a `Co-Authored-By: Claude` line | `git log --format=%B \| grep -c "Co-Authored-By: Claude"` |
-| Automated tests | 73 Vitest cases in 13 files, plus 10 JUnit tests in the Java service | `tests/`, `analytics-service/src/test` |
-| Database migrations | 5 | `prisma/migrations/` |
+| Commits | 66, from 2026-05-08 to 2026-12-11 | `git log --oneline \| wc -l` |
+| Commits made with Claude Code | 41 of 66 carry a `Co-Authored-By: Claude` line | `git log --format=%B \| grep -c "Co-Authored-By: Claude"` |
+| Automated tests | 89 Vitest cases in 15 files, plus 10 JUnit tests in the Java service | `tests/`, `analytics-service/src/test` |
+| Database migrations | 6 | `prisma/migrations/` |
 | MCP tools | 16, plus 5 prompts and 1 resource | `lib/mcp/server.ts` |
+| Counted on | 2026-12-11 | Re-run the commands above before quoting them |
 | Real usage | The author's own job hunt: 369 applications tracked by 2026-12-10 | `/dashboard/analytics` on the author's account |
 
 Numbers not to claim: response times (never measured), user counts (not tracked), uptime.
@@ -63,6 +64,19 @@ into the place where that data lives:
   job text to a few hundred.
 - **Shareable Claude skill, setup guide, onboarding checklist (3f5be3c, fe53729).**
 
+### Phase 5: honesty pass, integrations, feedback (11 Dec 2026)
+
+- **Engineering docs and resume check.** Every claim about the project was checked against the code; three were
+  wrong (GPT-4o, RBAC, sub-200 ms) and were removed from the resume.
+- **Placeholder UI removed.** A review before recording the walkthrough found UI that showed things that don't
+  exist: a notification bell with the same hard-coded items for everyone, settings switches wired to nothing,
+  profile badges ("Pro User", "Early Adopter"), and dashboard "% vs last month" figures computed from the date
+  rows were imported. All removed or replaced with real data (492cbb1, 276eb85).
+- **Re-sync reported "updated" for identical data (1876b28).** Found while testing the live connector.
+- **REST API and integration guide (b000dd0)** for scripts and tools that can't use MCP, sharing the connector's
+  tokens, scopes and services.
+- **Feedback board (39f0dd2)** with upvotes, a daily limit and an owner-only status change.
+
 ## Problems hit and how they were solved
 
 | Problem | Cause | Fix | Commit |
@@ -76,6 +90,8 @@ into the place where that data lives:
 | Google sign-in failed for email/password users | Auth.js refuses to link accounts by default | Allow linking, but only when Google says the email is verified | 05bec01 |
 | Duplicate notes after daily sync | Notes appended unconditionally | Skip a note the record already contains | 59cdaa7 |
 | OAuth error pages asked unknown clients to sign in first | Validation happened after the sign-in redirect | Validate the client and redirect URI first | 3d13975 |
+| Daily re-sync rewrote every row and logged activity | Fields were written whenever present, even if equal; JSONB reorders keys, so a plain string compare would still differ | Write only changed fields; compare the digest with sorted keys | 1876b28 |
+| UI showed features and numbers that didn't exist | Leftover placeholders from the first version | Removed, or replaced with values from the database | 492cbb1, 276eb85 |
 | Job text could carry instructions to the AI | Job postings are untrusted input | Prompts treat it as data; the digest drops instruction-like lines | 033063c |
 
 ## Trade-offs
@@ -96,8 +112,8 @@ into the place where that data lives:
 
 ## How Claude Code was used
 
-Claude Code (Anthropic's coding agent) was the pair programmer for all the work from 25 November on: 33 of the
-58 commits are co-authored (16 on 25 Nov, 10 on 8 Dec, 7 on 9 Dec). The May commits are not. In practice:
+Claude Code (Anthropic's coding agent) was the pair programmer for all the work from 25 November on: 41 of the
+66 commits are co-authored (16 on 25 Nov, 10 on 8 Dec, 7 on 9 Dec, 8 on 11 Dec). The May commits are not. In practice:
 
 - The author decided what to build and in what order (for example, the fallback chain, the token-light digest, and
   the connector design), and kept a running plan and progress log.

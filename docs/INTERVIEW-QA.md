@@ -143,8 +143,8 @@ idempotent. Every change is logged to `McpActivity` and shown in Settings. Write
 ## Testing and quality
 
 **How is it tested?**
-73 Vitest tests across 13 files (fallback chain, analytics, import, job digest, MCP server, OAuth helpers and
-more) and 10 JUnit tests for the Java service. GitHub Actions runs type-checking, tests and a production build on
+89 Vitest tests across 15 files (fallback chain, analytics, import, job digest, MCP server, OAuth helpers, REST
+API, feedback board and more) and 10 JUnit tests for the Java service. GitHub Actions runs type-checking, tests and a production build on
 every push. I'm honest that there are no end-to-end browser tests yet.
 
 **Have you measured performance?**
@@ -154,7 +154,7 @@ real latency, and a small load test on the main pages and the MCP endpoint.
 ## Working with Claude Code
 
 **How much of this did you write yourself?**
-"I built it with Claude Code as a pair programmer: 33 of 58 commits are co-authored with it, everything from late
+"I built it with Claude Code as a pair programmer: 41 of 66 commits are co-authored with it, everything from late
 November on. I decided what to build and how: the fallback chain, the digest, the connector design. Claude Code
 wrote much of the code and tests on feature branches. I reviewed, ran and tested each change, and debugged
 production issues like the migration table name and the Neon timeouts. I can walk you through any part of it."
@@ -167,6 +167,13 @@ to correct some of mine).
 **What would you do differently?**
 Write end-to-end tests earlier; measure latency from the start; use a shared store for rate limits; decide earlier
 whether the Java service is part of the product or only a demonstration.
+
+**Tell me about a bug you found.**
+Testing the live connector, re-sending the same application reported "updated" every time. Each field was written
+whenever it was present, so a daily sync rewrote every row and filled the activity log. I changed it to write
+only fields that differ. The catch was the job digest: Postgres JSONB doesn't keep key order, so comparing JSON
+strings would still see a change. I compare with sorted keys, and there's a test that reorders the keys on purpose
+(`tests/jd-storage.test.ts`).
 
 ## Questions to expect about weak spots
 
