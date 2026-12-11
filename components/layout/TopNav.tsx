@@ -15,7 +15,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { User, Settings, LogOut, MessageSquarePlus } from "lucide-react"
 import { usePathname } from "next/navigation"
-import { NotificationDropdown } from "./NotificationDropdown"
 import { signOut } from "next-auth/react"
 import { toast } from "sonner"
 import { startNavigationProgress } from "@/components/layout/NavigationProgress"
@@ -42,7 +41,6 @@ export function TopNav() {
             </Link>
           </Button>
         )}
-        <NotificationDropdown />
         
         <ModeToggle />
         
