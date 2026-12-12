@@ -120,6 +120,16 @@ const WITHOUT_AI: Step[] = [
     ),
     shot: { src: "/guide/market-gap.png", alt: "Market Gap page with skill coverage" },
   },
+  {
+    title: "Tell us what's missing",
+    body: (
+      <>
+        Click <b>Feedback</b> at the top of any page to suggest a feature, report a bug or share an idea. Other users
+        can upvote it, and you can see whether it&apos;s planned, in progress or done.
+      </>
+    ),
+    shot: { src: "/guide/feedback.png", alt: "Feedback board with the send form and filters" },
+  },
 ]
 
 const SYNC_PROMPT = `I use the InterviewSprint connector (tools starting with interviewsprint). Add a final
